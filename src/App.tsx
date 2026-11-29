@@ -339,6 +339,22 @@ function AdminApp({ email }: { email: string }) {
   const spanduk = useRef<HTMLDivElement>(null)
   const [tinggiSpanduk, setTinggiSpanduk] = useState(0)
   const adaLihat = !!lihatKlien
+  // Akun klien (dan pratinjau klien milik Super-admin) memakai gaya Linear ('formal') sebagai BAWAAN. Pilihan gaya yang sudah tersimpan di perangkat
+  // tidak ditimpa. Bawaan ini tidak disimpan: yang tersimpan hanya pilihan yang dibuat sendiri lewat pemilih gaya. Saat selesai (keluar dari
+  // pratinjau atau logout), atribut kembali mengikuti pilihan tersimpan, supaya orang berikutnya di perangkat yang sama tidak ikut bergaya Linear.
+  const jadiKlien = me?.peran === 'klien'
+  const praKlien = adaLihat && me?.peran === 'super_admin'
+  useEffect(() => {
+    if (!jadiKlien && !praKlien) return
+    if (!praKlien && store.get('gaya') !== null) return // akun klien yang sudah memilih gaya: dihormati
+    const el = document.documentElement
+    el.dataset.gaya = 'formal'
+    return () => {
+      const g = store.get('gaya')
+      if (g === 'cyber' || g === 'formal') el.dataset.gaya = g
+      else delete el.dataset.gaya
+    }
+  }, [jadiKlien, praKlien])
   useEffect(() => {
     const el = spanduk.current
     if (!adaLihat || !el) return setTinggiSpanduk(0)
