@@ -83,6 +83,7 @@ export function PengaturanWa() {
     return [...m.values()].sort((a, b) => b.waktu.localeCompare(a.waktu))
   }, [lg.rows, namaPesan])
   const pg = usePage(riwayat, [])
+  const pgPesan = usePage(pw.rows, []) // daftar pesan terjadwal bisa banyak (per area dan per shift), jadi dipecah per halaman
   const muatUlang = () => { pw.reload(); lg.reload() }
 
   return (
@@ -105,9 +106,12 @@ export function PengaturanWa() {
           {!pw.rows.length ? (
             <div className="card !mb-0"><Kosong teks="Belum ada pesan terjadwal" hint='Klik "Tambah pesan" untuk membuat yang pertama.' /></div>
           ) : (
-            pw.rows.map((m) => (
-              <BarisPesan key={m.id} m={m} terpilih={m.id === pilih} namaGrup={namaGrup} onPilih={() => setPilih(m.id === pilih ? null : m.id)} reload={muatUlang} />
-            ))
+            <>
+              {pgPesan.rows.map((m) => (
+                <BarisPesan key={m.id} m={m} terpilih={m.id === pilih} namaGrup={namaGrup} onPilih={() => setPilih(m.id === pilih ? null : m.id)} reload={muatUlang} />
+              ))}
+              <div className="card !mb-0 !p-0 overflow-hidden"><Pagination {...pgPesan} /></div>
+            </>
           )}
         </div>
         <div className="lg:sticky lg:top-20">
