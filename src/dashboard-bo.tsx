@@ -164,6 +164,7 @@ export function DashboardBo() {
           </div>
         </div>
       )}
+      <div className="mb-4"><Tren hariIni={hariIni} /></div>
       <div className="card">
         <b className="mb-3 block">Per DS</b>
         {!rows.length ? (
@@ -212,7 +213,6 @@ export function DashboardBo() {
           </>
         )}
       </div>
-      <Tren hariIni={hariIni} />
     </div>
   )
 }
