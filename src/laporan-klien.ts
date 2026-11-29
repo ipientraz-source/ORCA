@@ -2,7 +2,7 @@
 // (ketepatan antar = ontime ÷ selesai, POD sesuai = POD sesuai ÷ selesai). Hari tanpa unggahan tidak ada di data, jadi tidak pernah dihitung 0%.
 import { jumlah, jumlahBo, pct, perubahan, poin, teksAngka, teksPct, type Angka, type Bo, type Hari } from './dashboard-klien.ts'
 
-export type BarisToko = { ds_id: string; ds_nama: string; kode_toko: string | null; selesai: number; ontime: number; late: number; pod_sesuai: number; pod_tidak: number; rider_hari: number; hari: number }
+export type BarisToko = { ds_id: string | null; ds_nama: string; kode_toko: string | null; selesai: number; ontime: number; late: number; pod_sesuai: number; pod_tidak: number; rider_hari: number; hari: number }
 export type TokoLap = { nama: string; kode: string | null; selesai: number; ontime: number; late: number; podSesuai: number; hari: number; kete: number | null; pod: number | null }
 
 const NAMA_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']

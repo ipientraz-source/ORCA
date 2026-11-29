@@ -65,18 +65,61 @@ test('simpan perdana: baris tercatat per toko dan kode mitra, ringkasan benar, k
   assert.deepEqual([u.baris_total, u.baris_baru, u.berkas, u.sidik, u.oleh], [3, 3, 'contoh.xlsx', 'abc123', S])
 })
 
-test('toko yang kodenya belum terpasang dilewati dan dilaporkan, tidak disimpan', async () => {
+test('toko yang kodenya belum terpasang ke DS disimpan sebagai toko lain (kode dan nama dari file), bukan ke DS mana pun', async () => {
   const sebelum = (await semua()).length
   const h = await simpan(S, K1, [
     await baris({ kode_toko: 'T777', nama_toko: 'Toko Baru', kode_mtr: 'MTR010' }),
     await baris({ kode_toko: 'T777', nama_toko: 'Toko Baru', kode_mtr: 'MTR011' }),
     await baris({ kode_toko: 'T001', kode_mtr: 'MTR012' }),
   ])
-  assert.deepEqual([h.baru, h.lewat], [1, 2])
+  assert.deepEqual([h.baru, h.lewat], [3, 2]) // lewat = baris yang disimpan sebagai toko lain
   assert.deepEqual(h.toko_dilewati, [{ kode_toko: 'T777', nama_toko: 'Toko Baru', baris: 2 }])
-  assert.equal((await semua()).length, sebelum + 1)
+  assert.equal((await semua()).length, sebelum + 1) // hanya yang terpasang masuk order_klien
+  const lain = await q(`select kode_toko, nama_toko, kode_mtr from order_klien_lain where klien_id = '${K1}' order by kode_mtr`)
+  assert.deepEqual(lain, [{ kode_toko: 'T777', nama_toko: 'Toko Baru', kode_mtr: 'MTR010' }, { kode_toko: 'T777', nama_toko: 'Toko Baru', kode_mtr: 'MTR011' }])
   // DS yang belum dihubungkan ke klien mana pun tidak pernah menerima data
   assert.equal((await q(`select count(*)::int as n from order_klien where ds_id = '${DS_D}'`))[0].n, 0)
+  // unggah ulang sama persis: tidak berubah; nilai beda menggantikan (tanpa menggandakan)
+  const ulang = await simpan(S, K1, [await baris({ kode_toko: 'T777', nama_toko: 'Toko Baru', kode_mtr: 'MTR010' })])
+  assert.deepEqual([ulang.baru, ulang.ubah, ulang.sama], [0, 0, 1])
+  const beda = await simpan(S, K1, [await baris({ kode_toko: 'T777', nama_toko: 'Toko Baru', kode_mtr: 'MTR010', selesai: '12', ontime: '12', late: '0', pod_sesuai: '12', pod_tidak: '0' })])
+  assert.deepEqual([beda.baru, beda.ubah], [0, 1])
+  assert.equal((await q(`select count(*)::int as n from order_klien_lain where klien_id = '${K1}'`))[0].n, 2)
+})
+
+test('toko lain ikut total dashboard (tanpa saringan toko) dan tampil per toko; Arcon dan Captain tidak melihatnya; memilih toko tertentu tidak memuatnya', async () => {
+  const dari = await hari(10), sampai = await hari(0)
+  const jumlah = (rows) => rows.reduce((a, r) => a + Number(r.selesai), 0)
+  const harian = (email, ds = null) => as(email, () => q('select * from dashboard_klien_harian($1, $2, $3, $4)', [K1, dari, sampai, ds]))
+  const toko = (email, ds = null) => as(email, () => q('select * from dashboard_klien_toko($1, $2, $3, $4)', [K1, dari, sampai, ds]))
+  const lainSelesai = Number((await q(`select sum(selesai) as n from order_klien_lain where klien_id = '${K1}'`))[0].n)
+  const dsSelesai = Number((await q(`select sum(selesai) as n from order_klien o join ds d on d.id = o.ds_id where d.klien_id = '${K1}'`))[0].n)
+  assert.equal(jumlah(await harian(S)), dsSelesai + lainSelesai)
+  const t777 = (await toko(S)).find((r) => r.kode_toko === 'T777')
+  assert.deepEqual([t777.ds_id, t777.ds_nama, Number(t777.selesai), Number(t777.rider_hari)], [null, 'Toko Baru', lainSelesai, 2])
+  // detail per rider dan per hari memuat toko lain dengan ds_id kosong
+  const dr = await as(S, () => q('select * from dashboard_klien_detail_rider($1, $2, $3)', [K1, dari, sampai]))
+  assert.equal(dr.filter((r) => r.ds_id === null).length, 2)
+  const dh = await as(S, () => q('select * from dashboard_klien_detail_hari($1, $2, $3)', [K1, dari, sampai]))
+  assert.equal(dh.filter((r) => r.ds_id === null).length, 1)
+  assert.equal((await as(S, () => q('select awal::text from dashboard_klien_rentang($1)', [K1])))[0].awal, await hari(3))
+  // saringan toko tertentu: hanya DS itu
+  assert.equal(jumlah(await harian(S, `{${DS_A}}`)), Number((await q(`select sum(selesai) as n from order_klien where ds_id = '${DS_A}'`))[0].n))
+  assert.ok((await toko(S, `{${DS_A}}`)).every((r) => r.ds_id === DS_A))
+  // Arcon (DS A) hanya melihat DS yang dipegangnya; toko lain tidak
+  assert.ok((await toko(AA)).every((r) => r.ds_id === DS_A))
+  // Captain dan Arcon tidak membaca tabel toko lain
+  assert.equal((await as(CG, () => q('select count(*)::int as n from order_klien_lain')))[0].n, 0)
+  assert.equal((await as(AA, () => q('select count(*)::int as n from order_klien_lain')))[0].n, 0)
+})
+
+test('toko lain yang kemudian dipasang ke DS dan diunggah ulang digantikan baris DS (tidak terhitung dua kali); baris yang tidak diunggah ulang tetap', async () => {
+  await db.exec(`update ds set kode_toko = 'T777', klien_id = '${K1}' where id = '${DS_D}'`)
+  const h = await simpan(S, K1, [await baris({ kode_toko: 'T777', nama_toko: 'Toko Baru', kode_mtr: 'MTR010', selesai: '12', ontime: '12', late: '0', pod_sesuai: '12', pod_tidak: '0' })])
+  assert.deepEqual([h.baru, h.lewat], [1, 0])
+  assert.deepEqual(await q(`select kode_mtr from order_klien_lain where klien_id = '${K1}' order by 1`), [{ kode_mtr: 'MTR011' }]) // MTR010 pindah ke DS D
+  assert.equal((await q(`select count(*)::int as n from order_klien where ds_id = '${DS_D}'`))[0].n, 1)
+  await db.exec(`delete from order_klien where ds_id = '${DS_D}'; update ds set kode_toko = null, klien_id = null where id = '${DS_D}'; delete from order_klien_lain`) // kembalikan keadaan
 })
 
 test('aturan angka dan tanggal diperiksa di database, tiap baris ditolak dengan alasan yang jelas', async () => {
