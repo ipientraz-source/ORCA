@@ -217,6 +217,26 @@ test('kunci unik: dua isian pengganti untuk rider berbeda boleh, kembar tidak; p
   await assert.rejects(ins(P2, null), /duplicate key|unique/i)
 })
 
+test('rider libur menutup pagi untuk rider hasil tukar yang tidak masuk, lalu siang untuk rider siang lain (shift yang ditutup = shift REKAN tukarnya)', async () => {
+  // Putu (siang) bertukar dengan Dimas (pagi): Putu mengerjakan pagi, Dimas siang. Putu tidak masuk -> pengganti menutup PAGI, bukan siang.
+  await jadwal(20, S, 'siang'); await jadwal(20, P, 'pagi'); await jadwal(20, S2, 'siang')
+  await catat(20, S, 'tukar', P)
+  await catat(20, S, 'alpha', EXTRA, 0, true)
+  // Diki (siang) juga tidak masuk, pengganti sama: shift siang berbeda dari pagi yang sudah ditutup, jadi harus lolos
+  await catat(20, S2, 'alpha', EXTRA, 0, true)
+  assert.deepEqual((await absen(20, EXTRA)).map((r) => r.backup_untuk_id).sort(), [S, S2].sort())
+  // koreksi isian Putu yang sudah alpha (rekannya tetap berstatus tukar) tidak boleh dianggap menutup siang
+  await catat(20, S, 'alpha', EXTRA, 0, true)
+  assert.equal((await absen(20, EXTRA)).length, 2)
+  // riwayat rider pengganti menampilkan shift yang benar tiap isian
+  const r = await q(`select shift from riwayat_absensi_rider('M6', 60) where tanggal = ${tgl(20)} order by 1`)
+  assert.deepEqual(r.map((x) => x.shift), ['pagi', 'siang'])
+  // dua rider siang tetap tidak bisa ditutup pengganti yang sama
+  await jadwal(21, S, 'siang'); await jadwal(21, P, 'pagi'); await jadwal(21, S2, 'siang'); await jadwal(21, S3, 'siang')
+  await catat(21, S, 'tukar', P); await catat(21, S, 'alpha', EXTRA, 0, true); await catat(21, S2, 'alpha', EXTRA, 0, true)
+  await assert.rejects(catat(21, S3, 'alpha', EXTRA, 0, true), /dua shift|shift yang sama/)
+})
+
 test('pengganti_rider: dua penggantian di hari yang sama menampilkan shift masing-masing (pagi dan siang)', async () => {
   await jadwal(0, P, 'pagi'); await jadwal(0, S, 'siang')
   await catat(0, P, 'alpha', EXTRA, 0, true); await catat(0, S, 'alpha', EXTRA, 0, true)
