@@ -52,6 +52,7 @@ export function useRows<T>(fn: () => PromiseLike<{ data: unknown; error: { messa
 const ramah = (m: string) =>
   /row-level security|permission denied/i.test(m) ? 'Anda tidak punya izin untuk tindakan ini.'
   : /duplicate key/i.test(m) ? 'Data sudah ada. Kode MTR, email, dan nama DS tidak boleh kembar.'
+  : /dynamically imported module|importing a module script failed/i.test(m) ? 'Aplikasi baru saja diperbarui. Muat ulang halaman (Ctrl+Shift+R), lalu coba lagi.'
   : /failed to fetch|network/i.test(m) ? 'Koneksi bermasalah. Periksa internet Anda lalu coba lagi.'
   : /invalid input syntax/i.test(m) ? 'Isian tidak valid. Periksa lagi data yang dimasukkan.'
   : /could not find the (table|function)|schema cache|(function|relation) .* does not exist/i.test(m) ? 'Fitur ini belum aktif di database. Jalankan migrasi SQL terbaru di Supabase, lalu muat ulang halaman.'
