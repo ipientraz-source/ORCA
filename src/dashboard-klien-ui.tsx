@@ -395,10 +395,11 @@ function DetailIsi({ klien }: { klien: Klien }) {
 // ───────── bagian kecil ─────────
 function Sumber({ s }: { s: 'klien' | 'dash' }) {
   const anda = useAnda()
+  if (s === 'klien' && anda) return null // di akun klien semua data ini miliknya sendiri, label "Data Anda" tidak perlu; "Data Dash" tetap
   const judul = s === 'klien' ? (anda ? 'Dari file yang Anda unggah' : 'Dari file yang diunggah klien') : anda ? 'Dari catatan kehadiran rider yang dicatat Dash' : 'Dari clock-in BO, dinilai ORCA'
   return (
     <span className={`badge shrink-0 ${s === 'klien' ? 'bg-primary-soft text-primary' : 'bg-muted text-muted-foreground'}`} title={judul}>
-      {s === 'klien' ? (anda ? 'Data Anda' : 'Data klien') : 'Data Dash'}
+      {s === 'klien' ? (anda ? 'Data Anda' : 'Data klien') : 'Dash Attendance'}
     </span>
   )
 }

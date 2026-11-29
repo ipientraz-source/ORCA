@@ -114,8 +114,8 @@ function buatSlide(L: Laporan, c: Konteks): Isi[] {
       : { k: 'Toko berdata', v: `${L.tokoBerdata} dari ${L.totalToko}`, s: 'Toko yang punya data pada bulan ini', dari: sumber },
   ]
   if (L.bo.ada) {
-    kpi.push({ k: 'Fulfillment rider', v: teksPct(L.bo.fulf), s: `${teksAngka(L.bo.terpenuhi)} dari ${teksAngka(L.bo.kebutuhan)} rider yang dibutuhkan`, dari: 'Data Dash' })
-    kpi.push({ k: 'Tepat waktu masuk', v: teksPct(L.bo.masuk), s: `${teksAngka(L.bo.tepat)} dari ${teksAngka(L.bo.hadir)} rider yang hadir`, dari: 'Data Dash' })
+    kpi.push({ k: 'Fulfillment rider', v: teksPct(L.bo.fulf), s: `${teksAngka(L.bo.terpenuhi)} dari ${teksAngka(L.bo.kebutuhan)} rider yang dibutuhkan`, dari: 'Dash Attendance' })
+    kpi.push({ k: 'Tepat waktu masuk', v: teksPct(L.bo.masuk), s: `${teksAngka(L.bo.tepat)} dari ${teksAngka(L.bo.hadir)} rider yang hadir`, dari: 'Dash Attendance' })
   }
 
   const rataHarian = a.hari ? a.selesai / a.hari : 0
@@ -190,7 +190,7 @@ function buatSlide(L: Laporan, c: Konteks): Isi[] {
           </div>
           {L.bo.ada && (
             <div>
-              <h2 className="lap-mono">Rider · Data Dash</h2>
+              <h2 className="lap-mono">Rider · Dash Attendance</h2>
               <Prop judul="Fulfillment rider" a={L.bo.terpenuhi} b={Math.max(0, L.bo.kebutuhan - L.bo.terpenuhi)} namaA="Terpenuhi" namaB="Belum terpenuhi" />
               <Prop judul="Tepat waktu masuk" a={L.bo.tepat} b={Math.max(0, L.bo.hadir - L.bo.tepat)} namaA="Tepat waktu" namaB="Terlambat" />
             </div>
@@ -243,7 +243,7 @@ function buatSlide(L: Laporan, c: Konteks): Isi[] {
     ['Pesanan per rider per hari = pesanan selesai ÷ jumlah hari kerja rider.', 'Satu rider yang bekerja satu hari dihitung satu hari kerja.'],
     ['Hari tanpa data tidak dihitung sebagai 0%.', 'Rata-rata hanya memakai hari yang ada datanya, supaya toko yang tidak melapor tidak menurunkan angka.'],
   ]
-  if (L.bo.ada) def.push(['Fulfillment rider = rider yang bekerja ÷ rider yang dibutuhkan; tepat waktu masuk = rider yang masuk tepat waktu ÷ rider yang hadir.', 'Data Dash: dicatat dari kehadiran rider, bukan dari file klien.'])
+  if (L.bo.ada) def.push(['Fulfillment rider = rider yang bekerja ÷ rider yang dibutuhkan; tepat waktu masuk = rider yang masuk tepat waktu ÷ rider yang hadir.', 'Dash Attendance: dicatat dari kehadiran rider, bukan dari file klien.'])
   s.push({
     node: (
       <>
