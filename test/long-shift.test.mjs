@@ -129,11 +129,12 @@ test('rider terjadwal tidak bisa dicatat sebagai pengganti langsung', async () =
   await assert.rejects(catat(5, P, 'pengganti', S), /hanya bisa jadi pengganti lewat isian rider yang tidak hadir/)
 })
 
-test('rider tanpa jadwal tetap satu isian per hari seperti sebelumnya', async () => {
+test('rider tanpa jadwal tidak bisa menutup dua rider di shift yang SAMA (dua shift yang ditutup harus berbeda, migrasi 0087)', async () => {
   await jadwal(6, S, 'siang'); await jadwal(6, S2, 'siang')
   await catat(6, S, 'alpha', EXTRA, 10000, true)
   assert.deepEqual((await absen(6, EXTRA)).map((r) => r.status), ['pengganti'])
-  await assert.rejects(catat(6, S2, 'alpha', EXTRA, 0, true), /sudah punya absensi/) // EXTRA sudah menutup orang lain
+  await assert.rejects(catat(6, S2, 'alpha', EXTRA, 0, true), /shift yang sama untuk rider lain/) // EXTRA sudah menutup siang untuk S
+  assert.deepEqual((await absen(6, EXTRA)).map((r) => r.backup_untuk_id), [S]) // isian pertama tidak tertimpa
 })
 
 test('tukar terencana tetap menggantikan isian rekan, bukan menambah (sekarang dua arah, lihat test/tukar.test.mjs)', async () => {
@@ -157,4 +158,68 @@ test('aturan unik: satu isian biasa dan satu isian pengganti per rider per hari'
   await jadwal(8, P, 'pagi')
   await db.exec(`insert into actual_harian (tanggal, rider_id, ds_id, status) values (${tgl(8)}, '${P}', '${GALAXY}', 'hadir')`)
   await assert.rejects(db.exec(`insert into actual_harian (tanggal, rider_id, ds_id, status) values (${tgl(8)}, '${P}', '${GALAXY}', 'alpha')`), /duplicate key|unique/i)
+})
+
+// ───────── migrasi 0087: maksimal 2 shift per rider per hari, juga untuk rider yang libur ─────────
+const laporanRider = (dari, sampai, kode) => sebagaiSuper(async () => (await q(`select * from laporan_rider(${tgl(dari)}, ${tgl(sampai)}) where kode_mtr = $1`, [kode]))[0])
+
+test('rider libur menutup DUA shift berbeda: dua isian pengganti, insentif sendiri-sendiri, dan kedua rider yang absen tetap kena potongan', async () => {
+  await jadwal(13, P, 'pagi'); await jadwal(13, S, 'siang') // EXTRA libur (tanpa jadwal)
+  await catat(13, P, 'sakit', EXTRA, 10000, true)
+  await catat(13, S, 'alpha', EXTRA, 15000, true) // dulu ditolak: EXTRA sudah menutup pagi
+  const isian = (await absen(13, EXTRA)).map((r) => [r.status, r.backup_untuk_id, r.insentif]).sort((a, b) => a[2] - b[2])
+  assert.deepEqual(isian, [['pengganti', P, 10000], ['pengganti', S, 15000]])
+  // tiap rider yang tidak hadir tetap mencatat potongannya sendiri
+  const p = await q(`select status, potongan from actual_harian where tanggal = ${tgl(13)} and rider_id = $1`, [P])
+  const s = await q(`select status, potongan from actual_harian where tanggal = ${tgl(13)} and rider_id = $1`, [S])
+  assert.deepEqual([p[0].status, p[0].potongan, s[0].status, s[0].potongan], ['sakit', true, 'alpha', true])
+  // laporan menjumlahkan kedua isian: 2 pengganti, insentif 25.000, 2 shift dikerjakan; yang absen masing-masing 1 potongan
+  const e = await laporanRider(13, 13, 'M6')
+  assert.deepEqual([e.pengganti, Number(e.insentif), e.shift_kerja], [2, 25000, 2])
+  assert.equal((await laporanRider(13, 13, 'M1')).potongan, 1)
+  assert.equal((await laporanRider(13, 13, 'M3')).potongan, 1)
+  // shift yang dikerjakan: pagi dan siang (satu per isian), bukan dua kali shift yang sama
+  const sd = await q(`select shift::text from shift_dikerjakan(${tgl(13)}, ${tgl(13)}) where rider_id = $1 order by 1`, [EXTRA])
+  assert.deepEqual(sd.map((r) => r.shift), ['pagi', 'siang'])
+  // riwayat di akun rider: shift tiap isian pengganti berbeda
+  const rw = await q(`select status, shift from riwayat_absensi_rider('M6', 30) where tanggal = ${tgl(13)} order by shift`)
+  assert.deepEqual(rw.map((r) => [r.status, r.shift]), [['pengganti', 'pagi'], ['pengganti', 'siang']])
+})
+
+test('shift KETIGA ditolak: rider libur maksimal 2 shift, rider terjadwal maksimal shift sendiri + 1', async () => {
+  await jadwal(14, P, 'pagi'); await jadwal(14, S, 'siang'); await jadwal(14, REKAN, 'tengah')
+  await catat(14, P, 'alpha', EXTRA, 0, true); await catat(14, S, 'alpha', EXTRA, 0, true)
+  await assert.rejects(catat(14, REKAN, 'alpha', EXTRA, 0, true), /menutup dua shift di hari itu \(maksimal dua shift per rider per hari\)/)
+  assert.deepEqual(await absen(14, REKAN), []) // penolakan tidak meninggalkan isian setengah jadi
+  assert.equal((await absen(14, EXTRA)).length, 2) // dua penggantian yang sah tetap utuh
+  // rider terjadwal: shift sendiri + satu shift tambahan, tidak lebih (aturan lama tidak berubah)
+  await jadwal(15, P2, 'pagi'); await jadwal(15, S, 'siang'); await jadwal(15, REKAN, 'tengah')
+  await catat(15, P2, 'hadir')
+  await catat(15, S, 'alpha', P2, 0, true)
+  await assert.rejects(catat(15, REKAN, 'alpha', P2, 0, true), /sudah menutup shift rider lain di hari itu/)
+})
+
+test('membatalkan salah satu penggantian rider libur tidak menghapus yang lain; rider yang kembali hadir melepas pengganti miliknya saja', async () => {
+  await jadwal(16, P, 'pagi'); await jadwal(16, S, 'siang')
+  await catat(16, P, 'alpha', EXTRA, 5000, true); await catat(16, S, 'izin', EXTRA, 7000, false)
+  assert.equal((await absen(16, EXTRA)).length, 2)
+  await catat(16, S, 'izin', null, 0, false, true) // S: "Tidak dapat pengganti": hanya isian pengganti untuk S yang hilang
+  assert.deepEqual((await absen(16, EXTRA)).map((r) => [r.backup_untuk_id, r.insentif]), [[P, 5000]])
+  await catat(16, P, 'hadir') // P kembali hadir: pengganti untuk P ikut hilang
+  assert.deepEqual(await absen(16, EXTRA), [])
+})
+
+test('kunci unik: dua isian pengganti untuk rider berbeda boleh, kembar tidak; pengganti tanpa rider yang digantikan tetap satu per hari', async () => {
+  const ins = (rider, untuk) => db.exec(`insert into actual_harian (tanggal, rider_id, ds_id, status, backup_untuk_id) values (${tgl(17)}, '${rider}', '${GALAXY}', 'pengganti', ${untuk ? `'${untuk}'` : 'null'})`)
+  await ins(EXTRA, P); await ins(EXTRA, S)
+  await assert.rejects(ins(EXTRA, P), /duplicate key|unique/i)
+  await ins(P2, null)
+  await assert.rejects(ins(P2, null), /duplicate key|unique/i)
+})
+
+test('pengganti_rider: dua penggantian di hari yang sama menampilkan shift masing-masing (pagi dan siang)', async () => {
+  await jadwal(0, P, 'pagi'); await jadwal(0, S, 'siang')
+  await catat(0, P, 'alpha', EXTRA, 0, true); await catat(0, S, 'alpha', EXTRA, 0, true)
+  const baris = await q(`select shift, jenis from pengganti_rider('M6') where tanggal = ${tgl(0)} order by 1`)
+  assert.deepEqual(baris.map((r) => [r.shift, r.jenis]), [['pagi', 'backup'], ['siang', 'backup']])
 })
