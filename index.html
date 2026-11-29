@@ -10,10 +10,13 @@
     <script>
       // Tentukan tema sebelum render agar tidak berkedip: pilihan tersimpan; kalau belum ada, bawaannya terang.
       try {
-        var t = localStorage.getItem('tema')
-        if (t === 'gelap') document.documentElement.classList.add('dark')
+        var gelap = localStorage.getItem('tema') === 'gelap'
+        if (gelap) document.documentElement.classList.add('dark')
         var g = localStorage.getItem('gaya')
-        if (g === 'cyber' || g === 'formal') document.documentElement.dataset.gaya = g
+        if (g === 'cyber' || g === 'neumorphism') g = 'glass' // Cyberpunk dan 3D Neumorphism digabung ke Glass 3D; pilihan lama dialihkan
+        // Glass 3D: terang = tampilan Glass (data-gaya="glass"), gelap = 3D Neumorphism (data-gaya="neumorphism")
+        if (g === 'glass') document.documentElement.dataset.gaya = gelap ? 'neumorphism' : 'glass'
+        else if (g === 'formal') document.documentElement.dataset.gaya = g
       } catch (e) {}
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

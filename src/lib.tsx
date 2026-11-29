@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { AlertCircle, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Cpu, Inbox, Layers, Moon, Search, SprayCan, Sun, X, type LucideIcon } from 'lucide-react'
+import { AlertCircle, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Droplets, Inbox, Layers, Moon, Search, SprayCan, Sun, X, type LucideIcon } from 'lucide-react'
 
 export const sb = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)
 
@@ -203,24 +203,39 @@ function peralihan() {
   window.setTimeout(() => el.classList.remove('ganti-tema'), 320)
 }
 
-// Tombol mode terang / gelap (pilihan disimpan di perangkat)
+// Mode terang / gelap (pilihan disimpan di perangkat)
+// Gaya "Glass 3D" satu pilihan bagi pengguna, tetapi dua tampilan: terang = Glass, gelap = 3D Neumorphism (Liquid Glass).
+// CSS-nya dikunci ke atribut data-gaya="glass" (terang) atau "neumorphism" (gelap); fungsi ini menyamakannya dengan kelas "dark".
+export function sinkronGayaGlass() {
+  const el = document.documentElement
+  if (el.dataset.gaya === 'glass' || el.dataset.gaya === 'neumorphism') el.dataset.gaya = el.classList.contains('dark') ? 'neumorphism' : 'glass'
+}
+function terapkanTema(gelap: boolean) {
+  peralihan()
+  document.documentElement.classList.toggle('dark', gelap)
+  sinkronGayaGlass()
+  store.set('tema', gelap ? 'gelap' : 'terang')
+}
+// Sumber kebenaran: kelas "dark" di <html>, dibaca lewat useSyncExternalStore supaya semua tombol tema selalu sinkron.
 function useTema() {
-  const [gelap, setGelap] = useState(() => document.documentElement.classList.contains('dark'))
-  const pilih = (g: boolean) => {
-    peralihan()
-    document.documentElement.classList.toggle('dark', g)
-    store.set('tema', g ? 'gelap' : 'terang')
-    setGelap(g)
-  }
-  return { gelap, pilih }
+  const gelap = useSyncExternalStore(
+    (cb) => {
+      const o = new MutationObserver(cb)
+      o.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] })
+      return () => o.disconnect()
+    },
+    () => document.documentElement.classList.contains('dark'),
+    () => false,
+  )
+  return { gelap, ganti: () => terapkanTema(!gelap) }
 }
 
 // Gaya tampilan: Neobrutalism (bawaan), Cyberpunk, atau Formal (bersih ala Linear). Disimpan di perangkat; CSS-nya aktif lewat atribut data-gaya di <html>
 // (cyber atau formal; Neo tanpa atribut).
-type Gaya = 'neo' | 'cyber' | 'formal'
+type Gaya = 'neo' | 'glass' | 'formal'
 const DAFTAR_GAYA: { id: Gaya; nama: string; judul: string; Ikon: LucideIcon }[] = [
   { id: 'neo', nama: 'Neobrutalism', judul: 'Gaya Neobrutalism', Ikon: SprayCan },
-  { id: 'cyber', nama: 'Cyberpunk', judul: 'Gaya Cyberpunk', Ikon: Cpu },
+  { id: 'glass', nama: 'Glass 3D', judul: 'Gaya Glass 3D (terang: kaca timbul; gelap: 3D Neumorphism)', Ikon: Droplets },
   { id: 'formal', nama: 'Linear', judul: 'Gaya Linear (bersih dan tenang)', Ikon: Layers },
 ]
 // Sumber kebenaran: atribut data-gaya di <html>. Dibaca lewat useSyncExternalStore supaya semua pemilih gaya (desktop dan HP) selalu sinkron.
@@ -233,7 +248,7 @@ function useGaya() {
     },
     (): Gaya => {
       const g = document.documentElement.dataset.gaya
-      return g === 'cyber' || g === 'formal' ? g : 'neo'
+      return g === 'glass' || g === 'neumorphism' ? 'glass' : g === 'formal' ? g : 'neo'
     },
     (): Gaya => 'neo',
   )
@@ -241,12 +256,13 @@ function useGaya() {
     peralihan()
     if (g === 'neo') delete document.documentElement.dataset.gaya
     else document.documentElement.dataset.gaya = g
+    sinkronGayaGlass()
     store.set('gaya', g)
   }
   return { gaya, pilih }
 }
 
-// Gaya yang sedang aktif ('neo' | 'cyber' | 'formal'), ikut berubah saat pemilih gaya diganti. Dipakai komponen yang tampil beda per gaya (mis. chart Formal).
+// Gaya yang sedang aktif ('neo' | 'glass' | 'formal'), ikut berubah saat pemilih gaya diganti. Dipakai komponen yang tampil beda per gaya (mis. chart Formal).
 export function useGayaAktif() {
   return useGaya().gaya
 }
@@ -297,11 +313,11 @@ function MenuGaya({ className = '', kotak = false }: { className?: string; kotak
 
 // Versi ikon (untuk bar gelap yang sempit): menu gaya (petir) + satu tombol terang/gelap
 export function TemaToggle({ className = '' }: { className?: string }) {
-  const { gelap, pilih } = useTema()
+  const { gelap, ganti } = useTema()
   return (
     <>
       <MenuGaya className={className} />
-      <button onClick={() => pilih(!gelap)} title={gelap ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'} aria-label="Ganti tema" className={`p-2 rounded-md transition-colors hover:bg-foreground/10 ${className}`}>
+      <button onClick={ganti} title={gelap ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'} aria-label="Ganti tema" className={`p-2 rounded-md transition-colors hover:bg-foreground/10 ${className}`}>
         {gelap ? <Sun size={16} /> : <Moon size={16} />}
       </button>
     </>
@@ -310,12 +326,12 @@ export function TemaToggle({ className = '' }: { className?: string }) {
 
 // Pemilih tampilan: ikon gaya (klik untuk memilih Neo / Cyber / Linear) + SATU tombol terang/gelap sekali klik
 export function TemaSwitch() {
-  const { gelap, pilih } = useTema()
+  const { gelap, ganti } = useTema()
   return (
     <div className="inline-flex items-center gap-2">
       <MenuGaya kotak />
       <button
-        onClick={() => pilih(!gelap)}
+        onClick={ganti}
         title={gelap ? 'Ganti ke tema terang' : 'Ganti ke tema gelap'}
         aria-label="Ganti tema"
         className="inline-flex size-9 items-center justify-center rounded-md border border-border bg-card text-foreground transition-colors hover:bg-muted"
@@ -606,9 +622,14 @@ export const Field = ({ label, hint, children, className = '' }: { label: string
 )
 
 // Ikon ORCA (tile navy, cincin ber-outline putih): berkas yang sama dengan ikon tab browser
-export const Logo = ({ small }: { small?: boolean }) => (
-  <img src="/favicon.svg" alt="Dash ORCA" className={`${small ? 'size-9' : 'size-12'} shrink-0 drop-shadow-md`} />
-)
+// Logo 3D (Three.js, ±500 kB) dimuat malas dan hanya di gaya Glass dan 3D Neumorphism; gaya lain tetap memakai gambar SVG
+const Logo3D = lazy(() => import('./logo3d'))
+export const Logo = ({ small }: { small?: boolean }) => {
+  const gaya = useGayaAktif()
+  const gambar = <img src="/favicon.svg" alt="Dash ORCA" className={`${small ? 'size-9' : 'size-12'} shrink-0 drop-shadow-md`} />
+  if (gaya !== 'glass') return gambar
+  return <Suspense fallback={gambar}><Logo3D ukuran={small ? 36 : 48} cadangan={gambar} /></Suspense>
+}
 
 export const Kosong = ({ teks, hint }: { teks: string; hint?: string }) => (
   <div className="flex flex-col items-center text-center py-10 text-muted-foreground">
@@ -618,26 +639,48 @@ export const Kosong = ({ teks, hint }: { teks: string; hint?: string }) => (
   </div>
 )
 
-// Gaya Cyber: kartu kecil miring 3D mengikuti kursor. Hanya aktif bila gaya Cyber menyala, perangkat berkursor, dan pengguna tidak memilih "kurangi gerakan".
+// Gaya Glass: kartu kecil miring 3D mengikuti kursor. Hanya aktif bila gaya Glass menyala, perangkat berkursor, dan pengguna tidak memilih "kurangi gerakan".
 // Atribut data-tilt dipasang hanya saat kursor di atas kartu (CSS-nya memakai transform), supaya kartu tidak jadi "containing block" saat diam.
 if (typeof document !== 'undefined' && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
-  const kartu = (t: EventTarget | null) => (t as HTMLElement | null)?.closest?.('.stat, .card') as HTMLElement | null
+  const kartu = (t: EventTarget | null) => (t as HTMLElement | null)?.closest?.('.stat, .card, .rounded-xl.border.border-border.p-3') as HTMLElement | null
   document.addEventListener('pointermove', (e) => {
-    if (document.documentElement.dataset.gaya !== 'cyber') return
+    const mode = document.documentElement.dataset.gaya
+    if (mode !== 'glass' && mode !== 'neumorphism') return
     const el = kartu(e.target)
     if (!el) return
     const r = el.getBoundingClientRect()
-    if (r.width > 700 || r.height > 420) return
+    if (r.width > 700 || r.height > 420 || el.closest('[role="dialog"], [role="alertdialog"]')) return // dialog berisi formulir: jangan miring
     el.dataset.tilt = ''
-    el.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 9}deg`)
-    el.style.setProperty('--rx', `${-((e.clientY - r.top) / r.height - 0.5) * 9}deg`)
+    const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height
+    const kuat = mode === 'neumorphism' ? 12 : 16 // 3D Neumorphism sedikit lebih lembut dari Glass
+    el.style.setProperty('--ry', `${(x - 0.5) * kuat}deg`)
+    el.style.setProperty('--rx', `${-(y - 0.5) * kuat}deg`)
+    el.style.setProperty('--mx', `${Math.round(x * 100)}%`) // posisi kilau mengikuti kursor
+    el.style.setProperty('--my', `${Math.round(y * 100)}%`)
+  })
+  // Latar berlapis: bola kaca di dua jarak berbeda bergeser berlawanan arah dengan kursor (parallax). Elemen dibuat sekali; CSS menyembunyikannya di luar gaya Glass.
+  const latar = document.createElement('div')
+  latar.className = 'kaca-latar'
+  latar.setAttribute('aria-hidden', 'true')
+  latar.innerHTML = '<i class="jauh"></i><i class="dekat"></i>'
+  document.body.prepend(latar)
+  const [jauh, dekat] = Array.from(latar.children) as HTMLElement[]
+  let rafId = 0
+  document.addEventListener('pointermove', (e) => {
+    const g = document.documentElement.dataset.gaya
+    if (rafId || (g !== 'glass' && g !== 'neumorphism')) return
+    rafId = requestAnimationFrame(() => {
+      rafId = 0
+      const x = e.clientX / innerWidth - 0.5, y = e.clientY / innerHeight - 0.5
+      jauh.style.transform = `translate3d(${-x * 24}px, ${-y * 24}px, 0)`
+      dekat.style.transform = `translate3d(${-x * 70}px, ${-y * 70}px, 0)`
+    })
   })
   document.addEventListener('pointerout', (e) => {
     const el = kartu(e.target)
     if (el && !el.contains(e.relatedTarget as Node | null)) {
       delete el.dataset.tilt
-      el.style.removeProperty('--rx')
-      el.style.removeProperty('--ry')
+      for (const p of ['--rx', '--ry', '--mx', '--my']) el.style.removeProperty(p)
     }
   })
 }
