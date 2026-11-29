@@ -87,6 +87,10 @@ function DailyInner({ ds }: { ds: Ds }) {
     [ds.id, tgl],
   )
   const locked = lock.rows.length > 0
+  // Budget per shift hari itu (sama dengan Shift Planner): kuota harian bila ada, selain itu kuota bawaan DS. Penyebut penghitung tab memakai budget ini,
+  // jadi slot yang tidak terisi rider aktif (rider dinonaktifkan tapi masih di jadwal, atau jadwal kurang) terlihat sebagai kekurangan, bukan mengecilkan budget.
+  const kh = useRows<{ kuota_pagi: number; kuota_siang: number; kuota_tengah?: number }>(() => sb.from('kuota_harian').select('*').eq('ds_id', ds.id).eq('tanggal', tgl), [ds.id, tgl])
+  const budget = (t: TabShift) => (t === 'pagi' ? kh.rows[0]?.kuota_pagi ?? ds.kuota_pagi : t === 'siang' ? kh.rows[0]?.kuota_siang ?? ds.kuota_siang : t === 'tengah' ? kh.rows[0]?.kuota_tengah ?? ds.kuota_tengah ?? 0 : 0)
   const nama = (id: string | null) => riders.rows.find((r) => r.id === id)?.nama ?? '?'
   const shift = (id: string) => jd.rows.find((r) => r.rider_id === id && r.shift !== 'off')?.shift
   // Rider yang dijadwalkan bisa punya dua isian: miliknya sendiri (hadir, dst.) dan isian pengganti bila ia lanjut menutup shift lain (long shift).
@@ -119,12 +123,16 @@ function DailyInner({ ds }: { ds: Ds }) {
   const terjadwal = riders.rows.filter((r) => shift(r.id))
   // Tukar dua arah yang belum dikonfirmasi Captain dihitung belum diabsen (sama seperti di laporan)
   const sudahIsi = (id: string) => { const a = act(id); return !!a && !(a.status === 'tukar' && !a.tukar_dikonfirmasi) }
-  const hitung = (t: TabShift) => ({ total: terjadwal.filter((r) => shiftTab(r.id) === t).length, terisi: terjadwal.filter((r) => shiftTab(r.id) === t && sudahIsi(r.id)).length })
+  // total = penyebut: budget shift itu (atau jumlah rider terjadwal bila lebih banyak dari budget); terisi = rider terjadwal aktif yang sudah diabsen
+  const hitung = (t: TabShift) => {
+    const jadwal = terjadwal.filter((r) => shiftTab(r.id) === t).length
+    return { total: Math.max(jadwal, budget(t)), terisi: terjadwal.filter((r) => shiftTab(r.id) === t && sudahIsi(r.id)).length, jadwal }
+  }
   const ada = (t: TabShift) => listed.some((r) => shiftTab(r.id) === t)
   // Tab awal: shift pertama yang masih ada rider belum diabsen (pagi dulu), jadi Captain langsung di shift yang perlu dilaporkan.
   const [pilihTab, setPilihTab] = useState<TabShift | null>(null)
   useEffect(() => setPilihTab(null), [tgl])
-  const tabAwal: TabShift = (['pagi', 'tengah', 'siang'] as const).find((t) => hitung(t).terisi < hitung(t).total) ?? (ada('pagi') ? 'pagi' : ada('tengah') ? 'tengah' : ada('siang') ? 'siang' : 'pagi')
+  const tabAwal: TabShift = (['pagi', 'tengah', 'siang'] as const).find((t) => hitung(t).terisi < hitung(t).jadwal) ?? (ada('pagi') ? 'pagi' : ada('tengah') ? 'tengah' : ada('siang') ? 'siang' : 'pagi')
   const tab = pilihTab ?? tabAwal
   const dicari = q.trim().length > 0
   // Mencari rider menelusuri semua shift sekaligus; tanpa kata kunci, hanya shift yang sedang dibuka
@@ -203,6 +211,11 @@ function DailyInner({ ds }: { ds: Ds }) {
               <span className="block h-full bg-primary" style={{ width: `${(100 * terisiTab) / total}%` }} />
             </span>
             {terisiTab}/{total} rider sudah diabsen
+          </span>
+        )}
+        {!dicari && total > hitung(tab).jadwal && hitung(tab).jadwal > 0 && (
+          <span className="text-sm text-warning" title="Budget shift ini lebih besar dari rider aktif yang terjadwal">
+            {total - hitung(tab).jadwal} dari budget {total} belum terisi rider aktif. Cek Shift Planner (rider nonaktif di jadwal?)
           </span>
         )}
         {dicari && <span className="text-sm text-muted-foreground">Hasil pencarian dari semua shift</span>}
