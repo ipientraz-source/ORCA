@@ -16,6 +16,7 @@ async function buatAkun(email: string, password: string) {
 export function Kelola() {
   const dsl = useRows<Ds>(() => sb.from('ds').select('*').order('nama'), [])
   const rs = useRows<Rider>(() => sb.from('riders').select('*').order('nama').limit(1000), [])
+  const kl = useRows<{ id: string; nama: string }>(() => sb.from('klien').select('id,nama').order('nama'), []) // untuk akun login klien
   // Petunjuk: DS terhubung BO tanpa mitra clock-in 3 hari berturut-turut. Galatnya diabaikan (mis. migrasi belum dijalankan): petunjuk saja tidak muncul.
   const tc = useRows<string>(() => sb.rpc('ds_tanpa_clockin', { p_hari: 3 }), [])
   const saran = new Set(tc.rows.map(String).filter((id) => dsl.rows.find((d) => d.id === id)?.aktif !== false)) // yang sudah dinonaktifkan tidak disarankan lagi
@@ -96,6 +97,7 @@ export function Kelola() {
       <ArconTim arcons={rs.rows.filter((r) => r.peran === 'arcon')} captains={rs.rows.filter((r) => r.peran === 'captain' && r.status === 'aktif')} semuaDs={dsl.rows} reload={() => { dsl.reload(); rs.reload() }} />
       <AkunTim peran="recruiter" judul="Recruiter" ket="Tim rekrutmen: mengelola kandidat rider dan menerimanya jadi rider. Hanya melihat menu Talent Pipeline. Jumlahnya boleh lebih dari satu." orang={rs.rows.filter((r) => r.peran === 'recruiter')} reload={rs.reload} />
       <AkunTim peran="super_admin" judul="Super-admin" ket="Bisa melihat semua DS dan mengatur sistem. Jumlahnya boleh lebih dari satu." orang={rs.rows.filter((r) => r.peran === 'super_admin')} reload={rs.reload} />
+      <AkunTim peran="klien" judul="Klien" ket="Akun login klien: masuk dengan email dan hanya melihat Dashboard, Detail Order, Unggah Data, dan Riwayat milik kliennya sendiri (tidak ada akses ke data internal). Satu klien boleh punya beberapa akun. Nonaktifkan di menu Pengguna." orang={rs.rows.filter((r) => r.peran === 'klien')} klienList={kl.rows} reload={rs.reload} />
     </div>
   )
 }
@@ -392,17 +394,69 @@ function ArconTim({ arcons, captains, semuaDs, reload }: { arcons: Rider[]; capt
   )
 }
 
-// Akun tim yang dibuat Super-admin (Super-admin lain, Recruiter): daftar orangnya dan formulir menambah
-function AkunTim({ orang, reload, peran, judul, ket }: { orang: Rider[]; reload: () => void; peran: 'super_admin' | 'recruiter'; judul: string; ket: string }) {
-  const [f, setF] = useState({ nama: '', email: '', pw: '' })
-  const kurang = !f.nama.trim() ? 'Isi nama dulu' : !f.email.trim() ? 'Isi email untuk login' : f.pw && f.pw.length < 8 ? 'Password minimal 8 karakter' : ''
+// Password acak 14 karakter tanpa huruf yang mudah tertukar (I, l, 1, O, 0)
+const HURUF_PASSWORD = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+function passwordAcak(): string {
+  let out = ''
+  const batas = 256 - (256 % HURUF_PASSWORD.length) // buang nilai di atas batas supaya setiap huruf sama peluangnya
+  while (out.length < 14) for (const b of crypto.getRandomValues(new Uint8Array(24))) if (b < batas && out.length < 14) out += HURUF_PASSWORD[b % HURUF_PASSWORD.length]
+  return out
+}
+const FORMAT_EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/
+
+// Kotak "hanya terlihat sekali": password tidak bisa dilihat lagi setelah kotak ditutup, jadi disalin dan diberikan sebelum itu
+function KotakLogin({ hasil, tutup }: { hasil: { email: string; password: string }; tutup: () => void }) {
+  const salin = (t: string) => navigator.clipboard?.writeText(t).then(() => toast.ok('Disalin'), () => toast('Tidak bisa menyalin, salin manual'))
+  return (
+    <div className="mt-4 space-y-2 rounded-xl border border-success/40 bg-success/5 p-3 text-sm">
+      <div><b>Login siap.</b> Berikan data ini lewat jalur yang aman. <b>Password tidak bisa dilihat lagi</b> setelah kotak ini ditutup.</div>
+      <div className="flex flex-wrap items-center gap-2 font-mono text-xs"><span>{hasil.email}</span><button type="button" className="btn2" onClick={() => salin(hasil.email)}>Salin email</button></div>
+      <div className="flex flex-wrap items-center gap-2 font-mono text-xs"><span>{hasil.password}</span><button type="button" className="btn2" onClick={() => salin(hasil.password)}>Salin password</button></div>
+      <button type="button" className="btn2" onClick={tutup}>Tutup</button>
+    </div>
+  )
+}
+
+// Akun tim yang dibuat Super-admin (Super-admin lain, Recruiter, klien): daftar orangnya, formulir menambah, dan membuat/mengatur ulang login
+function AkunTim({ orang, reload, peran, judul, ket, klienList }: { orang: Rider[]; reload: () => void; peran: 'super_admin' | 'recruiter' | 'klien'; judul: string; ket: string; klienList?: { id: string; nama: string }[] }) {
+  const [f, setF] = useState({ nama: '', email: '', pw: '', klien: '' })
+  const [sibuk, setSibuk] = useState(false)
+  const [hasil, setHasil] = useState<{ email: string; password: string } | null>(null)
+  const [pilihLogin, setPilihLogin] = useState('') // email orang yang loginnya dibuat atau diatur ulang
+  const [pwLogin, setPwLogin] = useState('')
+  const namaKlien = (id: string | null | undefined) => klienList?.find((k) => k.id === id)?.nama
+  const emailBersih = f.email.trim().toLowerCase()
+  const kurang = !f.nama.trim() ? 'Isi nama dulu' : peran === 'klien' && !f.klien ? 'Pilih kliennya' : !f.email.trim() ? 'Isi email untuk login'
+    : !FORMAT_EMAIL.test(emailBersih) ? 'Email belum valid (contoh: nama@perusahaan.com)' : f.pw && f.pw.length < 8 ? 'Password minimal 8 karakter' : ''
+
+  async function tambah() {
+    setSibuk(true)
+    try {
+      if (!(await ok(sb.from('riders').insert({ nama: f.nama.trim(), email: emailBersih, peran, ...(peran === 'klien' ? { klien_id: f.klien } : {}) })))) return
+      const pw = f.pw
+      // buatAkun sudah menampilkan galatnya sendiri; di sini hasilnya menentukan pesan akhir, supaya "ditambahkan" tidak muncul bila login gagal dibuat
+      const loginOk = pw ? await buatAkun(emailBersih, pw) : true
+      setF({ nama: '', email: '', pw: '', klien: '' })
+      reload()
+      if (pw && loginOk) { setHasil({ email: emailBersih, password: pw }); toast.ok(`${judul} ditambahkan`) }
+      else if (pw) { setPilihLogin(emailBersih); toast(`${judul} tersimpan, tetapi loginnya belum terbentuk. Coba lagi di bagian "Buat atau atur ulang login" di bawah.`) }
+      else toast.ok(`${judul} ditambahkan`)
+    } finally { setSibuk(false) }
+  }
+  async function simpanLogin() {
+    setSibuk(true)
+    try {
+      if (await buatAkun(pilihLogin, pwLogin)) { setHasil({ email: pilihLogin, password: pwLogin }); setPwLogin('') }
+    } finally { setSibuk(false) }
+  }
+
   return (
     <details className="card">
       <summary className="cursor-pointer font-bold">{judul} <span className="badge ml-1 bg-muted text-muted-foreground">{orang.length}</span></summary>
       <p className="mt-2 text-sm text-muted-foreground mb-3">{ket}</p>
       <ul className="flex flex-wrap gap-2 mb-5">
         {orang.map((a) => (
-          <li key={a.id} className="badge bg-primary-soft text-primary-soft-foreground !text-sm !px-3 !py-1">{a.nama} · {a.email}</li>
+          <li key={a.id} className="badge bg-primary-soft text-primary-soft-foreground !text-sm !px-3 !py-1">{a.nama} · {a.email}{peran === 'klien' ? ` · ${namaKlien(a.klien_id) ?? 'klien?'}` : ''}{a.status === 'nonaktif' ? ' · nonaktif' : ''}</li>
         ))}
       </ul>
       <b className="block text-sm mb-3">Tambah {judul} baru</b>
@@ -410,29 +464,37 @@ function AkunTim({ orang, reload, peran, judul, ket }: { orang: Rider[]; reload:
         <Field label="Nama" hint="Nama lengkap orangnya.">
           <input className="inp w-full" value={f.nama} onChange={(e) => setF({ ...f, nama: e.target.value })} />
         </Field>
+        {peran === 'klien' && (
+          <Field label="Klien" hint="Akun ini hanya akan melihat data klien yang dipilih.">
+            <Select className="w-full" value={f.klien} onChange={(v) => setF({ ...f, klien: v })} placeholder="— pilih klien —" opsi={(klienList ?? []).map((k) => ({ value: k.id, label: k.nama }))} />
+          </Field>
+        )}
         <Field label="Email untuk login" hint="Dipakai untuk masuk ke aplikasi.">
           <input className="inp w-full" type="email" placeholder="nama@email.com" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
         </Field>
         <Field label="Password (opsional)" hint="Minimal 8 karakter. Kosongkan kalau akun login sudah dibuat sendiri di Supabase.">
-          <input className="inp w-full" type="password" autoComplete="new-password" value={f.pw} onChange={(e) => setF({ ...f, pw: e.target.value })} />
+          <div className="flex gap-2">
+            <input className="inp w-full font-mono" autoComplete="off" value={f.pw} onChange={(e) => setF({ ...f, pw: e.target.value })} />
+            <button type="button" className="btn2 whitespace-nowrap" onClick={() => setF({ ...f, pw: passwordAcak() })}>Buat acak</button>
+          </div>
         </Field>
       </div>
       <div className="mt-3 flex items-center gap-3">
-        <button
-          className="btn2"
-          disabled={!!kurang}
-          onClick={async () => {
-            if (!(await ok(sb.from('riders').insert({ nama: f.nama.trim(), email: f.email, peran })))) return
-            if (f.pw) await buatAkun(f.email, f.pw)
-            setF({ nama: '', email: '', pw: '' })
-            toast.ok(`${judul} ditambahkan`)
-            reload()
-          }}
-        >
-          Tambah {judul}
-        </button>
+        <button type="button" className="btn2" disabled={!!kurang || sibuk} onClick={tambah}>{sibuk ? 'Menyimpan…' : `Tambah ${judul}`}</button>
         {kurang && <span className="text-xs text-muted-foreground">{kurang}</span>}
       </div>
+
+      <div className="mt-5 border-t border-border pt-4">
+        <b className="block text-sm mb-1">Buat atau atur ulang login</b>
+        <p className="mb-3 text-xs text-muted-foreground">Untuk orang yang sudah terdaftar di daftar atas: membuat login bila belum ada, atau mengganti password-nya bila sudah ada (mis. lupa password, atau login gagal dibuat saat ditambahkan).</p>
+        <div className="flex flex-wrap items-end gap-3">
+          <Field label="Orang"><Select className="w-72 max-w-full" value={pilihLogin} onChange={setPilihLogin} placeholder="— pilih —" opsi={orang.filter((a) => a.email).map((a) => ({ value: a.email as string, label: `${a.nama} · ${a.email}` }))} /></Field>
+          <Field label="Password baru (min. 8 karakter)"><input className="inp w-56 font-mono" autoComplete="off" value={pwLogin} onChange={(e) => setPwLogin(e.target.value)} /></Field>
+          <button type="button" className="btn2" onClick={() => setPwLogin(passwordAcak())}>Buat acak</button>
+          <button type="button" className="btn" disabled={!pilihLogin || pwLogin.length < 8 || sibuk} onClick={simpanLogin}>Simpan login</button>
+        </div>
+      </div>
+      {hasil && <KotakLogin hasil={hasil} tutup={() => setHasil(null)} />}
     </details>
   )
 }

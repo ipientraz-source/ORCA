@@ -6,6 +6,7 @@ import { Download, FileUp, PencilLine } from 'lucide-react'
 import { sb, ok, toast, Field, Select, usePage, Pagination, parseCsv, toCsv, download } from './lib'
 import { JENIS_SERVIS, JENIS_RUSAK } from './armada-lib'
 import { ImporRiwayat } from './rekrutmen-angka'
+import { DataKlien, tandaKembali } from './data-klien-ui'
 import type { Ds } from './lib'
 import { KOLOM, NAMA, TABEL, bacaTabel, ctxKosong, periksa, templatCsv, type Ctx, type Hasil, type Jenis, type Row } from './impor-data.ts'
 
@@ -287,17 +288,26 @@ function Panel({ jenis, batas }: { jenis: Jenis; batas?: Ds[] }) {
 // terbatas = tampilan Arcon: hanya DS yang dipegang; DS baru, kandidat, dan riwayat rider khusus Super-admin/Recruiter
 export function ImporData({ terbatas }: { terbatas?: Ds[] }) {
   const tersedia = terbatas ? URUT.filter((j) => ['rider', 'motor', 'servis', 'kerusakan'].includes(j)) : URUT
-  const [tab, setTab] = useState<Jenis | 'riwayat'>(tersedia[0])
+  const [tab, setTab] = useState<Jenis | 'riwayat' | 'klien'>(() => (!terbatas && tandaKembali.klien ? 'klien' : tersedia[0]))
+  useEffect(() => { tandaKembali.klien = false }, []) // dipakai sekali: hanya untuk kembali dari tampilan klien
   return (
     <div className="space-y-4">
-      <div className="card text-sm text-muted-foreground">
-        <b className="text-foreground">Aturan duplikat:</b> data lama tidak dihapus atau ditimpa; baris dobel dilewati dan dilaporkan. Urutan impor: DS → Rider → Motor → Kandidat → Servis dan Kerusakan.
-      </div>
+      {tab !== 'klien' && (
+        <div className="card text-sm text-muted-foreground">
+          <b className="text-foreground">Aturan duplikat:</b> data lama tidak dihapus atau ditimpa; baris dobel dilewati dan dilaporkan. Urutan impor: DS → Rider → Motor → Kandidat → Servis dan Kerusakan.
+        </div>
+      )}
       <div className="flex flex-wrap gap-1.5">
         {tersedia.map((j) => <button key={j} type="button" className={`tab ${tab === j ? 'tab-on' : ''}`} onClick={() => setTab(j)}>{NAMA[j]}</button>)}
         {!terbatas && <button type="button" className={`tab ${tab === 'riwayat' ? 'tab-on' : ''}`} onClick={() => setTab('riwayat')}>Riwayat Rider</button>}
+        {!terbatas && <button type="button" className={`tab ${tab === 'klien' ? 'tab-on' : ''}`} onClick={() => setTab('klien')}>Klien</button>}
       </div>
-      {tab === 'riwayat' ? (
+      {tab === 'klien' ? (
+        <div className="space-y-2">
+          <p className="text-sm text-warning">Beda dengan sheet lain: data performance klien bersifat kumulatif. Baris dengan tanggal, toko, dan rider yang sama ditimpa nilai terbaru (ada pengingat sebelum disimpan, nilai lamanya dicatat dan bisa dilihat di subtab Riwayat penimpaan).</p>
+          <DataKlien />
+        </div>
+      ) : tab === 'riwayat' ? (
         <div className="space-y-2">
           <p className="text-sm text-warning">Beda dengan sheet lain: impor riwayat rider MENIMPA riwayat bergabung/berhenti rider yang ada di berkas (ada konfirmasi sebelum jalan).</p>
           <ImporRiwayat onSelesai={() => {}} />

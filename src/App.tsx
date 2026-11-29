@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { BellRing, Bike, Building2, Eye, EyeOff, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardList, FileUp, Handshake, History, LayoutDashboard, ListChecks, LogOut, Receipt, Send, ShieldCheck, UserCheck, TrendingUp, UserCog, UserPlus, Users, type LucideIcon } from 'lucide-react'
+import { BellRing, Bike, Building2, Eye, EyeOff, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardList, FileUp, History, LayoutDashboard, ListChecks, LogOut, Receipt, Send, ShieldCheck, UserCheck, TrendingUp, UserCog, UserPlus, Users, type LucideIcon } from 'lucide-react'
 import { sb, store, useRows, toast, Err, Logo, TemaSwitch, TemaToggle, type Ds, type Me, dsAktif } from './lib'
 import { IkonMenu } from './ikon-gaya'
 import { RiderApp, JadwalSaya, SayaRider } from './rider'
@@ -18,7 +18,7 @@ import { Riwayat } from './riwayat'
 import { Rekrutmen } from './rekrutmen'
 import { DaftarJadwal } from './daftarjadwal'
 import { ImporData } from './impor-data-ui'
-import { DataKlien, RiwayatKlien, UnggahKlien } from './data-klien-ui'
+import { LihatKlienCtx, RiwayatKlien, UnggahKlien } from './data-klien-ui'
 import { DashboardKlien, DetailOrder } from './dashboard-klien-ui'
 import { LencanaPengajuan } from './pengajuan'
 import { HudOrbit } from './hud-orbit'
@@ -38,15 +38,14 @@ const SUPER: Tab[] = [
   { nama: 'WA Automation', desc: 'Atur pesan WhatsApp otomatis dan lihat riwayat kirim', Icon: Send, View: () => <PengaturanWa /> },
   { nama: 'Hub Control', desc: 'Buat DS, atur budget, pilih Captain, tambah Super-admin', Icon: Building2, View: () => <Kelola /> },  { nama: 'Fleet', desc: 'Motor listrik, servis rutin, dan kerusakan di semua DS', Icon: Bike, View: Armada },
   { nama: 'Talent Pipeline', desc: 'Kandidat rider dan kebutuhan rekrut tiap DS', Icon: UserPlus, View: ({ me }) => <Rekrutmen me={me} /> },
-  { nama: 'Data Import', desc: 'Tambah data lewat CSV atau input manual. Data dobel dilewati.', Icon: FileUp, View: () => <ImporData /> },
-  { nama: 'Data Klien', desc: 'Unggah Data Performance dari klien, pasangkan toko klien ke DS', Icon: Handshake, View: () => <DataKlien /> },
+  { nama: 'Data Import', desc: 'Tambah data lewat CSV atau input manual, dan data performance klien (tab Klien).', Icon: FileUp, View: () => <ImporData /> },
   { nama: 'Access Control', desc: 'Pengguna per peran. Status Arcon dan Captain hanya diubah Super-admin.', Icon: UserCog, View: () => <Pengguna /> },
   { nama: 'Activity Log', desc: 'Semua aktivitas sistem beserta waktu dan pelakunya', Icon: History, View: () => <Riwayat /> },
 ]
 // Akun klien: HANYA tiga menu ini. Menu lain tidak dirender dan tidak ada jalan masuknya; pembatasan datanya ada di database.
 const KLIEN: Tab[] = [
-  { nama: 'Dashboard', desc: 'Performance pengantaran di toko Anda', Icon: LayoutDashboard, View: ({ me }) => <DashboardKlien klienId={me.klien_id} /> },
-  { nama: 'Detail Order', desc: 'Order per rider per hari dan per toko, persis seperti yang Anda unggah', Icon: ListChecks, View: ({ me }) => <DetailOrder klienId={me.klien_id} /> },
+  { nama: 'Dashboard', desc: 'Performance pengantaran di toko Anda', Icon: LayoutDashboard, View: ({ me }) => <DashboardKlien klienId={me.klien_id as string} /> },
+  { nama: 'Detail Order', desc: 'Order per rider per hari dan per toko, persis seperti yang Anda unggah', Icon: ListChecks, View: ({ me }) => <DetailOrder klienId={me.klien_id as string} /> },
   { nama: 'Unggah Data', desc: 'Unggah Data Performance harian dari sistem Anda', Icon: FileUp, View: ({ me }) => <UnggahKlien klienId={me.klien_id as string} /> },
   { nama: 'Riwayat Unggahan', desc: 'Daftar unggahan yang pernah Anda lakukan', Icon: History, View: ({ me }) => <RiwayatKlien klienId={me.klien_id as string} /> },
 ]
@@ -334,19 +333,33 @@ function AdminApp({ email }: { email: string }) {
   const [tab, setTab] = useState(0)
   const [galat, setGalat] = useState('')
   const tabBar = useRef<HTMLElement>(null)
+  // Super-admin boleh "melihat sebagai klien": hanya TAMPILAN (menu dan wording klien); hak di database tetap hak Super-admin
+  const [lihatKlien, setLihatKlien] = useState<{ id: string; nama: string; tabAsal: number } | null>(null)
+  // Tinggi spanduk diukur (bisa membungkus jadi dua baris di layar sedang) supaya header yang menempel tidak tertutup spanduk
+  const spanduk = useRef<HTMLDivElement>(null)
+  const [tinggiSpanduk, setTinggiSpanduk] = useState(0)
+  const adaLihat = !!lihatKlien
+  useEffect(() => {
+    const el = spanduk.current
+    if (!adaLihat || !el) return setTinggiSpanduk(0)
+    const ukur = () => setTinggiSpanduk(el.offsetHeight)
+    ukur()
+    const ro = new ResizeObserver(ukur)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [adaLihat])
 
   useEffect(() => {
     ;(async () => {
-      const { data, error } = await sb.from('riders').select('id,nama,peran,ds_id,email,kode_mtr').eq('email', email.toLowerCase()).maybeSingle()
+      // '*' (bukan daftar kolom): kolom baru seperti klien_id tidak boleh membuat login SEMUA orang gagal bila kode terpasang sebelum migrasinya
+      const { data, error } = await sb.from('riders').select('*').eq('email', email.toLowerCase()).maybeSingle()
       // gagal memuat (mis. sinyal HP putus) bukan berarti akun tidak terdaftar
       if (error) return setGalat(error.message)
-      // Bukan orang di tabel riders: coba akun klien (tabel terpisah). Galat (mis. tabel belum ada) dianggap bukan akun klien.
-      if (!data) {
-        const k = await sb.from('akun_klien').select('klien_id,nama').eq('email', email.toLowerCase()).eq('aktif', true).maybeSingle()
-        if (k.data) {
-          const kl = await sb.from('klien').select('nama').eq('id', k.data.klien_id).maybeSingle()
-          return setMe({ id: k.data.klien_id, nama: kl.data?.nama ?? k.data.nama, peran: 'klien', ds_id: null, email, klien_id: k.data.klien_id })
-        }
+      // Akun klien ada di tabel yang sama dengan orang lain (peran 'klien'); yang tampil di header adalah nama kliennya
+      if (data?.peran === 'klien') {
+        if (!data.klien_id) return setMe(null) // dilarang CHECK database; jangan sampai jatuh ke tampilan klien tanpa batas
+        const kl = await sb.from('klien').select('nama').eq('id', data.klien_id).maybeSingle()
+        return setMe({ ...(data as Me), nama: kl.data?.nama ?? data.nama })
       }
       // DS dimuat lebih dulu daripada me, supaya Captain tidak sempat melihat "belum ditunjuk" sebelum DS-nya terbaca
       if (data?.peran === 'arcon') {
@@ -398,13 +411,18 @@ function AdminApp({ email }: { email: string }) {
       </div>
     )
 
-  const tabs = tabsDari(me.peran)
-  const lokasi = ds ? ds.nama : me.peran === 'arcon' ? `${dsList.length} DS` : ''
+  const lihat = me.peran === 'super_admin' ? lihatKlien : null
+  const tampil: Me = lihat ? { ...me, peran: 'klien', nama: lihat.nama, klien_id: lihat.id } : me
+  const mulaiLihat = (k: { id: string; nama: string }) => { setLihatKlien({ ...k, tabAsal: tab }); setTab(0) }
+  const keluarLihat = () => { setTab(lihatKlien?.tabAsal ?? 0); setLihatKlien(null) }
+  const tabs = tabsDari(tampil.peran)
+  const lokasi = ds ? ds.nama : tampil.peran === 'arcon' ? `${dsList.length} DS` : ''
   const cur = tabs[tab] ?? tabs[0]
-  const peran = me.peran === 'klien' ? 'portal klien' : me.peran.replace('_', '-')
+  const peran = lihat ? 'pratinjau klien' : tampil.peran === 'klien' ? 'portal klien' : tampil.peran.replace('_', '-')
   const tgl = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })
 
   return (
+    <LihatKlienCtx.Provider value={me.peran === 'super_admin' ? mulaiLihat : null}>
     <div className="app-shell min-h-screen md:flex">
       <aside className="hidden md:flex w-60 shrink-0 flex-col sidebar-bg text-sidebar-foreground p-3 sticky top-0 h-screen overflow-hidden">
         <div className="flex items-center gap-3 px-2 mb-4 mt-1">
@@ -420,14 +438,14 @@ function AdminApp({ email }: { email: string }) {
             <button key={t.nama} onClick={() => setTab(i)} className={`nav ${i === tab ? 'nav-on' : ''}`}>
               <IkonMenu Icon={t.Icon} size={18} />
               {t.nama}
-              {t.nama === 'Hub Control' && me.peran === 'super_admin' && <LencanaPengajuan />}
+              {t.nama === 'Hub Control' && tampil.peran === 'super_admin' && <LencanaPengajuan />}
             </button>
           ))}
         </nav>
         <div className="mt-3 rounded-2xl bg-white/[0.05] ring-1 ring-white/10 p-2.5 flex items-center gap-2">
-          <div className="size-9 rounded-full bg-primary text-white text-sm font-bold flex items-center justify-center">{initials(me.nama)}</div>
+          <div className="size-9 rounded-full bg-primary text-white text-sm font-bold flex items-center justify-center">{initials(tampil.nama)}</div>
           <div className="min-w-0 flex-1 leading-tight">
-            <div className="text-sm font-semibold text-white truncate">{me.nama}</div>
+            <div className="text-sm font-semibold text-white truncate">{tampil.nama}</div>
             <div className="font-mono text-[10px] uppercase tracking-wider truncate">{peran}{lokasi ? ` · ${lokasi}` : ''}</div>
           </div>
           <button onClick={() => sb.auth.signOut()} title="Keluar" className="p-2 rounded-md hover:bg-white/10 hover:text-white"><LogOut size={16} /></button>
@@ -435,10 +453,17 @@ function AdminApp({ email }: { email: string }) {
       </aside>
 
       <div className="flex-1 min-w-0">
+        {lihat && (
+          <div ref={spanduk} className="sticky top-0 z-20 flex flex-wrap items-center gap-3 bg-primary px-4 py-2 text-sm text-primary-foreground">
+            <Eye size={16} className="shrink-0" />
+            <span className="min-w-60 flex-1">Anda melihat tampilan klien <b>{lihat.nama}</b>, persis seperti yang klien lihat. Unggahan dari sini tetap tercatat atas nama Anda.</span>
+            <button type="button" className="btn2 !min-h-0 !py-1" onClick={keluarLihat}>Keluar dari tampilan klien</button>
+          </div>
+        )}
         <div className="md:hidden bg-sidebar text-white px-4 py-3 flex items-center gap-3">
           <Logo small />
           <div className="flex-1 leading-tight min-w-0">
-            <div className="text-sm font-semibold truncate">{me.nama}</div>
+            <div className="text-sm font-semibold truncate">{tampil.nama}</div>
             <div className="font-mono text-[10px] uppercase tracking-wider text-sidebar-foreground truncate">{peran}{lokasi ? ` · ${lokasi}` : ''}</div>
           </div>
           <TemaToggle className="hover:!bg-white/10" />
@@ -450,7 +475,7 @@ function AdminApp({ email }: { email: string }) {
           ))}
         </nav>
 
-        <header className="px-4 md:px-5 py-2.5 flex flex-wrap items-center gap-3 border-b border-border bg-card/80 backdrop-blur md:sticky md:top-0 z-10"><div className="size-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center"><IkonMenu Icon={cur.Icon} size={18} /></div>
+        <header className={`px-4 md:px-5 py-2.5 flex flex-wrap items-center gap-3 border-b border-border bg-card/80 backdrop-blur md:sticky z-10`} style={{ top: lihat ? tinggiSpanduk : 0 }}><div className="size-9 rounded-xl bg-primary-soft text-primary flex items-center justify-center"><IkonMenu Icon={cur.Icon} size={18} /></div>
           <div className="flex-1 min-w-60">
             <h2 className="text-base md:text-lg font-bold leading-tight">{cur.nama}</h2>
             <p className="text-xs text-muted-foreground leading-snug">{cur.desc}</p>
@@ -459,11 +484,12 @@ function AdminApp({ email }: { email: string }) {
           <div className="hidden md:block"><TemaSwitch /></div>
         </header>
         <main className="px-4 md:px-5 py-4">
-          {me.peran === 'captain' && <Notif me={me} />}
-          <div key={tab} className="rise"><cur.View me={me} ds={ds} dsList={dsList} /></div>
+          {tampil.peran === 'captain' && <Notif me={tampil} />}
+          <div key={tab} className="rise"><cur.View me={tampil} ds={ds} dsList={dsList} /></div>
         </main>
       </div>
     </div>
+    </LihatKlienCtx.Provider>
   )
 }
 

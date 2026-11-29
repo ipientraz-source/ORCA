@@ -22,7 +22,7 @@ const kosong = Promise.resolve({ data: [], error: null })
 // Super-admin yang "melihat sebagai klien" tetap memakai istilah internal.
 const Anda = createContext(false)
 const useAnda = () => useContext(Anda)
-// Arcon: hanya DS yang dipegang. Hanya mengubah teks (hak sebenarnya dijaga database), mis. petunjuk "menu Data Klien" yang tidak dimiliki Arcon.
+// Arcon: hanya DS yang dipegang. Hanya mengubah teks (hak sebenarnya dijaga database), mis. petunjuk "Data Import, tab Klien" yang tidak dimiliki Arcon.
 const Terbatas = createContext(false)
 
 // klienId diisi untuk akun klien: yang dilihat TETAP satu klien itu, tanpa pemilih klien dan tanpa kata-kata admin.
@@ -34,7 +34,7 @@ export function DashboardKlien({ klienId, terbatas = false }: { klienId?: string
   if (klien.err) return <Err msg={klien.err} />
   if (!pilih) return klienId ? <Kosong teks="Data belum tersedia" hint="Hubungi tim Dash bila ini tidak seharusnya kosong." />
     : terbatas ? <Kosong teks="Belum ada data klien di DS Anda" hint="Data klien untuk DS yang Anda pegang muncul setelah tim Dash mengunggahnya." />
-    : <Kosong teks="Belum ada klien" hint="Tambahkan klien dan unggah datanya di menu Data Klien." />
+    : <Kosong teks="Belum ada klien" hint="Tambahkan klien dan unggah datanya di Data Import, tab Klien." />
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
@@ -108,7 +108,7 @@ function Isi({ klien }: { klien: Klien }) {
   if (!rent.err && rent.rows.length === 0) return anda
     ? <Kosong teks="Belum ada data" hint="Unggah Data Performance harian di menu Unggah Data, lalu angkanya muncul di sini." />
     : terbatas ? <Kosong teks="Belum ada data klien di DS Anda" hint="Data muncul setelah tim Dash mengunggah Data Performance klien." />
-    : <Kosong teks="Belum ada data untuk klien ini" hint="Unggah Data Performance klien di menu Data Klien, lalu angkanya muncul di sini." />
+    : <Kosong teks="Belum ada data untuk klien ini" hint="Unggah Data Performance klien di Data Import, tab Klien, lalu angkanya muncul di sini." />
 
   const a = jumlah(kini.rows), b = jumlah(lalu.rows)
   const kete = pct(a.ontime, a.selesai), keteLalu = pct(b.ontime, b.selesai)
@@ -243,7 +243,7 @@ export function DetailOrder({ klienId, terbatas = false }: { klienId?: string; t
   if (klien.err) return <Err msg={klien.err} />
   if (!pilih) return klienId ? <Kosong teks="Data belum tersedia" hint="Hubungi tim Dash bila ini tidak seharusnya kosong." />
     : terbatas ? <Kosong teks="Belum ada data klien di DS Anda" hint="Data klien untuk DS yang Anda pegang muncul setelah tim Dash mengunggahnya." />
-    : <Kosong teks="Belum ada klien" hint="Tambahkan klien dan unggah datanya di menu Data Klien." />
+    : <Kosong teks="Belum ada klien" hint="Tambahkan klien dan unggah datanya di Data Import, tab Klien." />
   return (
     <div className="space-y-4">
       {!klienId && klien.rows.length > 1 && (
@@ -308,7 +308,7 @@ function DetailIsi({ klien }: { klien: Klien }) {
   if (!rent.err && rent.rows.length === 0) return anda
     ? <Kosong teks="Belum ada data" hint="Unggah Data Performance harian di menu Unggah Data, lalu detailnya muncul di sini." />
     : terbatas ? <Kosong teks="Belum ada data klien di DS Anda" hint="Data muncul setelah tim Dash mengunggah Data Performance klien." />
-    : <Kosong teks="Belum ada data untuk klien ini" hint="Unggah Data Performance klien di menu Data Klien, lalu detailnya muncul di sini." />
+    : <Kosong teks="Belum ada data untuk klien ini" hint="Unggah Data Performance klien di Data Import, tab Klien, lalu detailnya muncul di sini." />
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">

@@ -5,13 +5,13 @@ import { AlertCircle, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRigh
 
 export const sb = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)
 
-export type Peran = 'rider' | 'captain' | 'arcon' | 'recruiter' | 'super_admin'
-// peran 'klien' bukan peran di tabel riders: akun klien ada di tabel terpisah (akun_klien), id berisi id klien-nya dan hanya klien_id yang dipakai
-export type Me = { id: string; nama: string; peran: Peran | 'klien'; ds_id: string | null; email: string; kode_mtr?: string | null; klien_id?: string }
+// 'klien' = akun login klien (migrasi 0086): satu baris di riders seperti Captain/Arcon, tanpa DS, dengan klien_id yang menentukan data apa yang boleh dilihat
+export type Peran = 'rider' | 'captain' | 'arcon' | 'recruiter' | 'super_admin' | 'klien'
+export type Me = { id: string; nama: string; peran: Peran; ds_id: string | null; email: string; kode_mtr?: string | null; klien_id?: string | null }
 export type Ds = { id: string; nama: string; kuota_pagi: number; kuota_siang: number; kuota_tengah?: number /* kosong sebelum migrasi shift tengah dijalankan */; captain_id: string | null; arcon_id: string | null; group_wa_id: string | null; aktif?: boolean /* kosong sebelum migrasi DS nonaktif dijalankan: dianggap aktif */ }
 // DS yang masih aktif (kosong = aktif). Dipakai di pilihan DS untuk bertindak (jadwal, absensi, rider); layar riwayat dan laporan tetap memuat semua DS.
 export const dsAktif = (d: { aktif?: boolean }) => d.aktif !== false
-export type Rider = { id: string; kode_mtr: string | null; nama: string; no_hp: string | null; ds_id: string | null; status: 'aktif' | 'nonaktif'; peran: Peran; email: string | null }
+export type Rider = { id: string; kode_mtr: string | null; nama: string; no_hp: string | null; ds_id: string | null; status: 'aktif' | 'nonaktif'; peran: Peran; email: string | null; klien_id?: string | null }
 
 // ── tanggal (WIB, string YYYY-MM-DD agar tidak kena geser zona waktu) ──
 export const today = () => new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10)
@@ -105,7 +105,7 @@ function DialogKonfirmasi() {
           <span className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${t.bahaya ? 'bg-danger-soft text-danger' : 'bg-primary-soft text-primary'}`}><AlertCircle size={18} /></span>
           <div>
             <h3 className="text-base font-bold">{t.judul}</h3>
-            <p className="mt-1 text-sm text-muted-foreground">{t.msg}</p>
+            <p className="mt-1 whitespace-pre-line text-sm text-muted-foreground">{t.msg}</p>
           </div>
         </div>
         <div className="mt-6 flex justify-end gap-2">

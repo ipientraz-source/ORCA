@@ -1,8 +1,8 @@
 // Data Klien (Super-admin): unggah Data Performance dari file klien (.xlsx atau .csv), pasangkan toko klien ke DS, dan lihat riwayat unggahan.
 // Berkas dibaca di browser. Yang dikirim ke database hanya tanggal, kode toko, kode mitra, dan angka; nama rider dipakai di layar untuk
 // pencocokan lalu dibuang. Semua pemeriksaan "boleh disimpan atau tidak" ada di database (simpan_order_klien, migrasi 0079).
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
-import { Download, FileUp, Link2, Plus } from 'lucide-react'
+import { createContext, useContext, useEffect, useMemo, useState, type ChangeEvent } from 'react'
+import { Download, Eye, FileUp, Link2, Plus } from 'lucide-react'
 import { sb, ok, toast, konfirmasi, Field, Select, Err, Kosong, useRows, usePage, Pagination, parseCsv, toCsv, download, tanggal } from './lib'
 import { ambilSemua } from './laporan-order'
 import { bacaXlsx } from './xlsx-baca'
@@ -10,10 +10,21 @@ import { bacaTabelKlien, cocokkanMitra, ringkas, sarankanDs, type CocokMitra, ty
 
 type Klien = { id: string; nama: string; target_ketepatan: number | null; logo?: string | null }
 type DsK = { id: string; nama: string; klien_id: string | null; kode_toko: string | null; aktif: boolean }
-type Unggahan = { id: string; waktu: string; oleh: string | null; berkas: string | null; tgl_awal: string | null; tgl_akhir: string | null; baris_total: number; baris_baru: number; baris_ubah: number; baris_sama: number; baris_tolak: number; baris_lewat: number; baris_tahan: number }
-type AkunKlien = { id: string; email: string; nama: string | null; aktif: boolean }
-type Tahan = { id: string; tanggal: string; ds_id: string; kode_mtr: string; selesai: number; lama_selesai: number; dibuat: string }
-type HasilSimpan = { unggahan: string; total: number; baru: number; ubah: number; sama: number; tolak: number; lewat: number; tahan: number; ditolak: { baris: number; alasan: string }[]; toko_dilewati: { kode_toko: string; nama_toko: string; baris: number }[] }
+type Unggahan = { id: string; waktu: string; oleh: string | null; berkas: string | null; tgl_awal: string | null; tgl_akhir: string | null; baris_total: number; baris_baru: number; baris_ubah: number; baris_sama: number; baris_tolak: number; baris_lewat: number }
+type HasilSimpan = { unggahan: string; total: number; baru: number; ubah: number; sama: number; tolak: number; lewat: number; ditolak: { baris: number; alasan: string }[]; toko_dilewati: { kode_toko: string; nama_toko: string; baris: number }[] }
+
+// Satu baris yang akan menggantikan data tersimpan (hasil simulasi p_cek): angka lama dan baru pesanan selesai
+type Ganti = { tanggal: string; kode_toko: string; nama_toko: string | null; kode_mtr: string; lama: number; baru: number; lama_ontime: number; baru_ontime: number; lama_pod: number; baru_pod: number }
+type HasilCek = HasilSimpan & { ganti: Ganti[] }
+// Isi pengingat: berapa baris yang akan menggantikan data tersimpan, beberapa contoh (selisih terbesar), dan kepastian bahwa nilai lama tidak hilang
+function pesanGanti(c: HasilCek, klien: boolean): string {
+  // Baris dianggap berbeda bila salah satu angkanya berbeda, jadi yang berubah bisa Tepat waktu atau POD saja: tampilkan semua selisihnya
+  const rinci = (g: Ganti) => [`${g.lama} → ${g.baru} pesanan`, g.lama_ontime !== g.baru_ontime ? `tepat waktu ${g.lama_ontime} → ${g.baru_ontime}` : '', g.lama_pod !== g.baru_pod ? `POD sesuai ${g.lama_pod} → ${g.baru_pod}` : ''].filter(Boolean).join(', ')
+  const contoh = c.ganti.slice(0, 5).map((g) => `• ${tanggal(g.tanggal)}, toko ${g.nama_toko || g.kode_toko}, rider ${g.kode_mtr}: ${rinci(g)}`).join('\n')
+  const sisa = c.ubah > 5 ? `\n…dan ${c.ubah - 5} baris lainnya.` : ''
+  const riwayat = klien ? 'Nilai lamanya dicatat. Hubungi tim Dash bila ada yang perlu dipulihkan.' : 'Nilai lamanya dicatat dan bisa dilihat di subtab Riwayat penimpaan.'
+  return `${c.ubah} baris di file ini punya tanggal, toko, dan rider yang sama dengan data yang sudah tersimpan, tetapi angkanya berbeda. Kalau dilanjutkan, data lama diganti dengan data di file ${klien ? 'Anda' : 'ini'}.\n\n${contoh}${sisa}\n\n${riwayat} Lanjutkan?`
+}
 
 const waktu = (s: string) => new Date(s).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 const rentang = (a: string | null, b: string | null) => (!a ? '–' : a === b ? tanggal(a) : `${tanggal(a)} – ${tanggal(b ?? a)}`)
@@ -34,13 +45,17 @@ async function sidikBerkas(buf: ArrayBuffer): Promise<string> {
   }
 }
 
+// Diisi AdminApp untuk Super-admin: memulai tampilan "sebagai klien" (shell klien yang sama persis, tanpa mengubah hak di database)
+export const LihatKlienCtx = createContext<((k: { id: string; nama: string }) => void) | null>(null)
+// Setelah keluar dari tampilan klien, Data Import dibuka lagi di tab Klien (bukan tab pertamanya). Dibaca ImporData saat dibuka, lalu dihapus.
+export const tandaKembali = { klien: false }
+
 export function DataKlien() {
+  const mulaiLihat = useContext(LihatKlienCtx)
   const klien = useRows<Klien>(() => sb.from('klien').select('*').order('nama'), [])
   const [id, setId] = useState('')
-  const [sub, setSub] = useState<'unggah' | 'toko' | 'riwayat' | 'tahan' | 'akun'>('unggah')
+  const [sub, setSub] = useState<'unggah' | 'toko' | 'riwayat' | 'penimpaan'>('unggah')
   const pilih = klien.rows.find((k) => k.id === (id || klien.rows[0]?.id))
-  // Perubahan besar dari unggahan klien yang menunggu keputusan Super-admin (jumlahnya tampil di tab)
-  const tahan = useRows<Tahan>(() => (pilih ? sb.from('order_klien_tahan').select('id,tanggal,ds_id,kode_mtr,selesai,lama_selesai,dibuat').eq('klien_id', pilih.id).eq('status', 'menunggu').order('dibuat', { ascending: false }).limit(1000) : Promise.resolve({ data: [], error: null })), [pilih?.id])
   if (klien.err) return <Err msg={klien.err} />
   return (
     <div className="space-y-3">
@@ -53,19 +68,19 @@ export function DataKlien() {
         <KlienBaru selesai={klien.reload} />
         {pilih && <Target key={pilih.id} klien={pilih} />}
         {pilih && <LogoKlien key={`logo-${pilih.id}`} klien={pilih} />}
+        {pilih && mulaiLihat && <button type="button" className="btn2 self-end" title="Buka portal klien persis seperti yang klien lihat" onClick={() => { tandaKembali.klien = true; mulaiLihat({ id: pilih.id, nama: pilih.nama }) }}><Eye size={16} /> Lihat sebagai klien</button>}
       </div>
       {!pilih ? <Kosong teks="Belum ada klien" hint="Tambahkan klien pertama (mis. Alfagift), lalu pasangkan tokonya ke DS dan unggah datanya." /> : (
         <>
           <div role="tablist" aria-label="Bagian data klien" className="flex gap-2">
-            {([['unggah', 'Unggah data'], ['toko', 'Toko klien'], ['tahan', `Perlu persetujuan${tahan.rows.length ? ` (${tahan.rows.length})` : ''}`], ['riwayat', 'Riwayat unggahan'], ['akun', 'Akun klien']] as const).map(([k, label]) => (
-              <button key={k} role="tab" aria-selected={sub === k} onClick={() => setSub(k)} className={`tab !px-3 ${sub === k ? 'tab-on' : tahan.rows.length && k === 'tahan' ? 'border border-warning bg-card text-warning' : 'border border-border bg-card'}`}>{label}</button>
+            {([['unggah', 'Unggah data'], ['toko', 'Toko klien'], ['riwayat', 'Riwayat unggahan'], ['penimpaan', 'Riwayat penimpaan']] as const).map(([k, label]) => (
+              <button key={k} role="tab" aria-selected={sub === k} onClick={() => setSub(k)} className={`tab !px-3 ${sub === k ? 'tab-on' : 'border border-border bg-card'}`}>{label}</button>
             ))}
           </div>
           {sub === 'unggah' && <Unggah key={pilih.id} klien={pilih} />}
           {sub === 'toko' && <TokoKlien key={pilih.id} klien={pilih} />}
-          {sub === 'tahan' && <Tahanan key={pilih.id} rows={tahan.rows} err={tahan.err} selesai={tahan.reload} />}
           {sub === 'riwayat' && <Riwayat key={pilih.id} klien={pilih} />}
-          {sub === 'akun' && <AkunKlienDaftar key={pilih.id} klien={pilih} />}
+          {sub === 'penimpaan' && <RiwayatPenimpaan key={pilih.id} klien={pilih} />}
         </>
       )}
     </div>
@@ -273,11 +288,17 @@ function Unggah({ klien, modeKlien = false }: { klien: Klien; modeKlien?: boolea
     if (!berkas || !siap.length) return
     setSibuk(true)
     try {
-      const { data, error } = await sb.rpc('simpan_order_klien', { p_klien: klien.id, p_baris: siap, p_berkas: berkas.nama, p_sidik: berkas.sidik || null })
+      const arg = { p_klien: klien.id, p_baris: siap, p_berkas: berkas.nama, p_sidik: berkas.sidik || null }
+      // PENGINGAT: simulasi dulu (tidak menyimpan apa pun). Bila ada data yang akan diganti, tampilkan dan minta konfirmasi; bila sudah yakin, diterima apa adanya.
+      const cek = await sb.rpc('simpan_order_klien', { ...arg, p_cek: true })
+      if (cek.error) return toast(cek.error.message)
+      const c = cek.data as HasilCek
+      if (c.ubah > 0 && !(await konfirmasi(pesanGanti(c, modeKlien), { judul: 'Ada data yang akan diganti', ya: 'Ya, ganti datanya' }))) return
+      const { data, error } = await sb.rpc('simpan_order_klien', arg)
       if (error) return toast(error.message)
       const h = data as HasilSimpan
       setLaporan(h)
-      toast.ok(`${h.baru} baris baru, ${h.ubah} diperbarui${h.tahan ? `, ${h.tahan} menunggu persetujuan` : ''}`)
+      toast.ok(`${h.baru} baris baru, ${h.ubah} diperbarui`)
       setBerkas(null)
     } finally { setSibuk(false) }
   }
@@ -307,15 +328,8 @@ function Unggah({ klien, modeKlien = false }: { klien: Klien; modeKlien?: boolea
             <span className="badge bg-success-soft text-success">{laporan.baru} baru</span>
             <span className="badge bg-primary-soft text-primary">{laporan.ubah} diperbarui</span>
             <span className="badge bg-muted text-muted-foreground">{laporan.sama} tidak berubah</span>
-            {laporan.tahan > 0 && <span className="badge bg-warning-soft text-warning">{laporan.tahan} menunggu persetujuan</span>}
             {laporan.tolak > 0 && <span className="badge bg-danger-soft text-danger">{laporan.tolak} ditolak</span>}
           </div>
-          {laporan.tahan > 0 && (
-            <p className="text-xs text-muted-foreground">
-              Perubahan besar pada data yang sudah tersimpan (lebih dari 10% dan sedikitnya 5 pesanan) <b>ditahan</b> sampai {modeKlien ? 'tim Dash menyetujuinya' : 'Super-admin menyetujuinya, lihat tab Perlu persetujuan'}.
-              Selama menunggu, data lama tetap berlaku.
-            </p>
-          )}
           {laporan.ditolak.length > 0 && (
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2"><b>{modeKlien ? 'Baris yang ditolak' : 'Baris ditolak database'}</b> (tidak disimpan){laporan.tolak > laporan.ditolak.length && ` · ${laporan.ditolak.length} pertama dari ${laporan.tolak}`}
@@ -363,10 +377,12 @@ function TokoBelumTerdaftar({ belum }: { belum: { kode: string; nama: string; ba
 
 function PasangToko({ belum, klien, ds, selesai }: { belum: { kode: string; nama: string; baris: number }[]; klien: Klien; ds: DsK[]; selesai: () => void }) {
   const pg = usePage(belum, [belum.length])
-  const bebas = ds.filter((d) => !d.klien_id || d.klien_id === klien.id)
+  // DS yang sudah punya kode toko tidak ditawarkan: memasang kode lain ke DS itu akan MENIMPA kode lamanya, dan toko aslinya mulai dilewati.
+  // Untuk mengganti kode sebuah DS, ubah atau lepas di tab Toko klien.
+  const bebas = ds.filter((d) => (!d.klien_id || d.klien_id === klien.id) && !d.kode_toko)
   return (
     <div className="space-y-2">
-      <div className="text-sm"><b>Toko di file yang belum terpasang ke DS.</b> Toko ini dilewati dan tidak disimpan sampai dipasang.</div>
+      <div className="text-sm"><b>Toko di file yang belum terpasang ke DS.</b> Toko ini dilewati dan tidak disimpan sampai dipasang. Hanya DS yang belum punya kode toko yang ditawarkan; untuk mengganti kode sebuah DS, ubah di tab Toko klien.</div>
       <div className="overflow-x-auto rounded-xl border border-border">
         <table className="tbl">
           <thead><tr><th>Kode toko</th><th>Nama di file</th><th>Baris</th><th>Pasang ke DS</th></tr></thead>
@@ -436,147 +452,6 @@ function Mitra({ cocok, memuat }: { cocok: CocokMitra[]; memuat: boolean }) {
   )
 }
 
-// ───────── perubahan besar yang ditahan (Super-admin memutuskan) ─────────
-function Tahanan({ rows, err, selesai }: { rows: Tahan[]; err: string; selesai: () => void }) {
-  const ds = useDs()
-  const nama = (id: string) => ds.rows.find((d) => d.id === id)?.nama ?? '–'
-  const pg = usePage(rows, [rows.length])
-  async function putuskan(t: Tahan, setuju: boolean) {
-    const pesan = setuju
-      ? `Setujui perubahan ${t.kode_mtr} pada ${tanggal(t.tanggal)}? Pesanan selesai diganti dari ${t.lama_selesai} menjadi ${t.selesai}. Nilai lamanya tetap tersimpan di riwayat penimpaan.`
-      : `Tolak perubahan ${t.kode_mtr} pada ${tanggal(t.tanggal)}? Angka lama (${t.lama_selesai}) tetap dipakai.`
-    if (!(await konfirmasi(pesan, { ya: setuju ? 'Setujui' : 'Tolak', bahaya: !setuju }))) return
-    if (await ok(sb.rpc('putuskan_tahan', { p_id: t.id, p_setuju: setuju }))) { toast.ok(setuju ? 'Perubahan disetujui' : 'Perubahan ditolak'); selesai() }
-  }
-  if (err) return <Err msg={err} />
-  if (!rows.length) return <Kosong teks="Tidak ada perubahan yang menunggu" hint="Perubahan besar dari unggahan klien (lebih dari 10% dan sedikitnya 5 pesanan) muncul di sini untuk disetujui atau ditolak." />
-  return (
-    <div className="card space-y-3">
-      <p className="text-sm text-muted-foreground">
-        Perubahan di bawah ini mengubah angka yang sudah tersimpan lebih dari 10% dan sedikitnya 5 pesanan. <b>Data lama tetap berlaku</b> sampai kamu menyetujuinya.
-      </p>
-      <div className="overflow-x-auto rounded-xl border border-border">
-        <table className="tbl">
-          <thead><tr><th>Tanggal</th><th>Toko</th><th>Kode mitra</th><th>Angka lama</th><th>Angka baru</th><th>Selisih</th><th>Diunggah</th><th /></tr></thead>
-          <tbody>
-            {pg.rows.map((t) => {
-              const beda = t.selesai - t.lama_selesai
-              return (
-                <tr key={t.id}>
-                  <td className="whitespace-nowrap">{tanggal(t.tanggal)}</td>
-                  <td>{nama(t.ds_id)}</td>
-                  <td className="font-mono text-xs">{t.kode_mtr}</td>
-                  <td>{t.lama_selesai}</td>
-                  <td>{t.selesai}</td>
-                  <td className={beda > 0 ? 'text-success' : 'text-danger'}>{beda > 0 ? '+' : ''}{beda}{t.lama_selesai ? ` (${beda > 0 ? '+' : ''}${Math.round((beda * 100) / t.lama_selesai)}%)` : ''}</td>
-                  <td className="whitespace-nowrap text-xs">{waktu(t.dibuat)}</td>
-                  <td className="whitespace-nowrap text-right">
-                    <button className="btn2" onClick={() => putuskan(t, true)}>Setujui</button>
-                    <button className="btn2 ml-2" onClick={() => putuskan(t, false)}>Tolak</button>
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      </div>
-      <Pagination {...pg} />
-    </div>
-  )
-}
-
-// ───────── akun klien (Super-admin) ─────────
-const HURUF_PASSWORD = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789' // tanpa karakter yang mudah tertukar (I, l, 1, O, 0)
-function passwordAcak(): string {
-  let out = ''
-  const batas = 256 - (256 % HURUF_PASSWORD.length) // buang nilai di atas batas supaya setiap huruf sama peluangnya
-  while (out.length < 14) for (const b of crypto.getRandomValues(new Uint8Array(24))) if (b < batas && out.length < 14) out += HURUF_PASSWORD[b % HURUF_PASSWORD.length]
-  return out
-}
-
-function AkunKlienDaftar({ klien }: { klien: Klien }) {
-  const akun = useRows<AkunKlien>(() => sb.from('akun_klien').select('id,email,nama,aktif').eq('klien_id', klien.id).order('dibuat'), [klien.id])
-  const [email, setEmail] = useState('')
-  const [nama, setNama] = useState('')
-  const [pw, setPw] = useState('')
-  const [sibuk, setSibuk] = useState(false)
-  const [hasil, setHasil] = useState<{ email: string; password: string; baru: boolean } | null>(null)
-
-  async function buat() {
-    const e = email.trim().toLowerCase()
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return toast('Isi email yang valid')
-    if (pw.length < 8) return toast('Password minimal 8 karakter. Pakai tombol "Buat acak" bila perlu.')
-    setSibuk(true)
-    try {
-      const { data, error } = await sb.functions.invoke('kelola-klien', { body: { email: e, password: pw, klien_id: klien.id, nama: nama.trim() } })
-      if (error) {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const detail = await (error as any).context?.json?.().then((j: any) => j.error).catch(() => null)
-        return toast(`Akun klien gagal dibuat: ${detail ?? error.message}`)
-      }
-      setHasil({ email: e, password: pw, baru: Boolean((data as { created?: boolean } | null)?.created) })
-      setEmail(''); setNama(''); setPw('')
-      akun.reload()
-    } finally { setSibuk(false) }
-  }
-  async function ubahStatus(a: AkunKlien) {
-    if (a.aktif && !(await konfirmasi(`Nonaktifkan akun ${a.email}? Klien ini tidak bisa melihat data lagi sampai diaktifkan kembali.`, { ya: 'Nonaktifkan', bahaya: true }))) return
-    if (await ok(sb.from('akun_klien').update({ aktif: !a.aktif }).eq('id', a.id))) { toast.ok(a.aktif ? 'Akun dinonaktifkan' : 'Akun diaktifkan'); akun.reload() }
-  }
-  const salin = (t: string) => navigator.clipboard?.writeText(t).then(() => toast.ok('Disalin'), () => toast('Tidak bisa menyalin, salin manual'))
-
-  return (
-    <div className="space-y-3">
-      <div className="card space-y-3">
-        <b>Buat akun login klien atau atur ulang password</b>
-        <p className="text-sm text-muted-foreground">
-          Klien masuk lewat tab <b>Email</b> di layar login dan hanya melihat data <b>{klien.nama}</b>. Email yang sudah dipakai orang di ORCA (rider, Captain, Arcon, Super-admin) ditolak.
-          Email yang sudah punya akun: password-nya diganti.
-        </p>
-        <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(ev) => { ev.preventDefault(); buat() }}>
-          <Field label="Email klien"><input className="inp w-full" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nama@perusahaan.com" autoComplete="off" /></Field>
-          <Field label="Nama (opsional)"><input className="inp w-full" value={nama} maxLength={80} onChange={(e) => setNama(e.target.value)} placeholder="mis. Tim Alfagift" /></Field>
-          <Field label="Password (min. 8 karakter)"><input className="inp w-full font-mono" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="off" /></Field>
-          <div className="flex items-end gap-2">
-            <button type="button" className="btn2" onClick={() => setPw(passwordAcak())}>Buat acak</button>
-            <button className="btn" disabled={sibuk}>{sibuk ? 'Menyimpan…' : 'Simpan akun'}</button>
-          </div>
-        </form>
-        {hasil && (
-          <div className="space-y-2 rounded-xl border border-success/40 bg-success/5 p-3 text-sm">
-            <div><b>{hasil.baru ? 'Akun dibuat.' : 'Password diganti.'}</b> Berikan data ini ke klien lewat jalur yang aman. <b>Password tidak bisa dilihat lagi</b> setelah kotak ini ditutup.</div>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-xs"><span>{hasil.email}</span><button className="btn2" onClick={() => salin(hasil.email)}>Salin email</button></div>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-xs"><span>{hasil.password}</span><button className="btn2" onClick={() => salin(hasil.password)}>Salin password</button></div>
-            <button className="btn2" onClick={() => setHasil(null)}>Tutup</button>
-          </div>
-        )}
-      </div>
-      {akun.err ? <Err msg={akun.err} /> : !akun.rows.length ? <Kosong teks="Belum ada akun untuk klien ini" hint="Buat akun pertama di atas." /> : (
-        <div className="card">
-          <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="tbl">
-              <thead><tr><th>Email</th><th>Nama</th><th>Status</th><th /></tr></thead>
-              <tbody>
-                {akun.rows.map((a) => (
-                  <tr key={a.id}>
-                    <td className="font-mono text-xs">{a.email}</td>
-                    <td>{a.nama ?? '–'}</td>
-                    <td><span className={`badge ${a.aktif ? 'bg-success-soft text-success' : 'bg-muted text-muted-foreground'}`}>{a.aktif ? 'Aktif' : 'Nonaktif'}</span></td>
-                    <td className="whitespace-nowrap text-right">
-                      <button className="btn2" onClick={() => { setEmail(a.email); setNama(a.nama ?? ''); setPw(passwordAcak()) }}>Atur ulang password</button>
-                      <button className="btn2 ml-2" onClick={() => ubahStatus(a)}>{a.aktif ? 'Nonaktifkan' : 'Aktifkan'}</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
 // Dipakai akun klien: hanya klien miliknya sendiri
 const klienSaya = (klienId: string): Klien => ({ id: klienId, nama: '', target_ketepatan: null })
 export const UnggahKlien = ({ klienId }: { klienId: string }) => <Unggah klien={klienSaya(klienId)} modeKlien />
@@ -584,7 +459,7 @@ export const RiwayatKlien = ({ klienId }: { klienId: string }) => <Riwayat klien
 
 // ───────── riwayat ─────────
 function Riwayat({ klien }: { klien: Klien }) {
-  const u = useRows<Unggahan>(() => sb.from('unggahan_klien').select('id,waktu,oleh,berkas,tgl_awal,tgl_akhir,baris_total,baris_baru,baris_ubah,baris_sama,baris_tolak,baris_lewat,baris_tahan').eq('klien_id', klien.id).order('waktu', { ascending: false }).limit(500), [klien.id])
+  const u = useRows<Unggahan>(() => sb.from('unggahan_klien').select('id,waktu,oleh,berkas,tgl_awal,tgl_akhir,baris_total,baris_baru,baris_ubah,baris_sama,baris_tolak,baris_lewat').eq('klien_id', klien.id).order('waktu', { ascending: false }).limit(500), [klien.id])
   const pg = usePage(u.rows, [klien.id])
   if (u.err) return <Err msg={u.err} />
   if (!u.rows.length) return <Kosong teks="Belum ada unggahan" hint="Riwayat muncul setelah file pertama diunggah." />
@@ -592,17 +467,56 @@ function Riwayat({ klien }: { klien: Klien }) {
     <div className="card space-y-3">
       <div className="overflow-x-auto rounded-xl border border-border">
         <table className="tbl">
-          <thead><tr><th>Waktu</th><th>Oleh</th><th>Berkas</th><th>Periode data</th><th>Baru</th><th>Diperbarui</th><th>Tidak berubah</th><th>Ditahan</th><th>Ditolak</th><th>Dilewati</th></tr></thead>
+          <thead><tr><th>Waktu</th><th>Oleh</th><th>Berkas</th><th>Periode data</th><th>Baru</th><th>Diperbarui</th><th>Tidak berubah</th><th>Ditolak</th><th>Dilewati</th></tr></thead>
           <tbody>{pg.rows.map((x) => (
             <tr key={x.id}>
               <td className="whitespace-nowrap">{waktu(x.waktu)}</td><td className="text-xs">{x.oleh ?? '–'}</td><td className="text-xs">{x.berkas ?? '–'}</td>
               <td className="whitespace-nowrap">{rentang(x.tgl_awal, x.tgl_akhir)}</td>
-              <td>{x.baris_baru}</td><td>{x.baris_ubah}</td><td>{x.baris_sama}</td><td>{x.baris_tahan}</td><td>{x.baris_tolak}</td><td>{x.baris_lewat}</td>
+              <td>{x.baris_baru}</td><td>{x.baris_ubah}</td><td>{x.baris_sama}</td><td>{x.baris_tolak}</td><td>{x.baris_lewat}</td>
             </tr>
           ))}</tbody>
         </table>
       </div>
       <Pagination {...pg} />
+    </div>
+  )
+}
+
+// ───────── riwayat penimpaan (Super-admin, hanya baca) ─────────
+// Nilai SEBELUM ditimpa unggahan baru (order_klien_riwayat, dicatat otomatis oleh database). Tabel itu tanpa relasi ke DS/unggahan, jadi nama toko dan
+// pengunggahnya digabung di sini. Hanya Super-admin yang boleh membacanya (kebijakan database). Pemulihan nilai lama belum ada di layar: lewat tim Dash.
+type Penimpaan = { id: number; waktu: string; tanggal: string; ds_id: string; kode_mtr: string; selesai_lama: number; ontime_lama: number; late_lama: number; pod_sesuai_lama: number; pod_tidak_lama: number; unggahan_id: string | null }
+const kosongData = Promise.resolve({ data: [], error: null })
+function RiwayatPenimpaan({ klien }: { klien: Klien }) {
+  const ds = useDs()
+  const idDs = ds.rows.filter((d) => d.klien_id === klien.id).map((d) => d.id)
+  const kunci = idDs.join(',')
+  const r = useRows<Penimpaan>(() => (idDs.length
+    ? sb.from('order_klien_riwayat').select('id,waktu,tanggal,ds_id,kode_mtr,selesai_lama,ontime_lama,late_lama,pod_sesuai_lama,pod_tidak_lama,unggahan_id').in('ds_id', idDs).order('waktu', { ascending: false }).limit(1000)
+    : kosongData), [kunci])
+  const u = useRows<{ id: string; oleh: string | null; berkas: string | null }>(() => sb.from('unggahan_klien').select('id,oleh,berkas').eq('klien_id', klien.id).limit(1000), [klien.id])
+  const pg = usePage(r.rows, [klien.id, kunci])
+  if (ds.err || r.err) return <Err msg={ds.err || r.err} />
+  if (!r.rows.length) return <Kosong teks="Belum ada data yang ditimpa" hint="Baris muncul di sini setelah unggahan mengganti angka yang sudah tersimpan. Yang tampil adalah nilai sebelum diganti." />
+  const toko = (id: string) => { const d = ds.rows.find((x) => x.id === id); return d ? `${d.nama}${d.kode_toko ? ` · ${d.kode_toko}` : ''}` : '–' }
+  const oleh = (id: string | null) => { const x = u.rows.find((y) => y.id === id); return x ? `${x.oleh ?? '–'}${x.berkas ? ` · ${x.berkas}` : ''}` : '–' }
+  return (
+    <div className="card space-y-3">
+      <p className="text-sm text-muted-foreground">Nilai <b>sebelum</b> ditimpa unggahan baru. Hanya baca: bila ada yang keliru, nilai lamanya dipulihkan lewat tim Dash.</p>
+      <div className="overflow-x-auto rounded-xl border border-border">
+        <table className="tbl">
+          <thead><tr><th>Waktu diganti</th><th>Tanggal data</th><th>Toko</th><th>Kode mitra</th><th>Nilai lama</th><th>Diganti oleh unggahan</th></tr></thead>
+          <tbody>{pg.rows.map((x) => (
+            <tr key={x.id}>
+              <td className="whitespace-nowrap">{waktu(x.waktu)}</td><td className="whitespace-nowrap">{tanggal(x.tanggal)}</td><td>{toko(x.ds_id)}</td><td className="font-mono text-xs">{x.kode_mtr}</td>
+              <td className="text-xs">Selesai {x.selesai_lama} · Ontime {x.ontime_lama} · Late {x.late_lama} · POD sesuai {x.pod_sesuai_lama} · POD tidak {x.pod_tidak_lama}</td>
+              <td className="text-xs">{oleh(x.unggahan_id)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+      <Pagination {...pg} />
+      {r.rows.length >= 1000 && <p className="text-[11px] text-muted-foreground">Menampilkan 1.000 penimpaan terbaru.</p>}
     </div>
   )
 }
