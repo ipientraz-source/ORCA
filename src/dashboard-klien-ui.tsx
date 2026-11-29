@@ -36,14 +36,14 @@ export function DashboardKlien({ klienId, terbatas = false }: { klienId?: string
     : terbatas ? <Kosong teks="Belum ada data klien di DS Anda" hint="Data klien untuk DS yang Anda pegang muncul setelah tim Dash mengunggahnya." />
     : <Kosong teks="Belum ada klien" hint="Tambahkan klien dan unggah datanya di Data Import, tab Klien." />
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-end gap-3">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-1">
         {!klienId && klien.rows.length > 1 && (
           <Field label="Lihat sebagai klien">
             <Select className="w-64 max-w-full" value={pilih.id} onChange={setId} opsi={klien.rows.map((k) => ({ value: k.id, label: k.nama }))} />
           </Field>
         )}
-        <p className="pb-2 text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground">
           {klienId ? <>Performance pengantaran <b>{pilih.nama}</b></> : terbatas ? <>Tampilan hanya baca untuk <b>{pilih.nama}</b>, hanya toko di DS yang Anda pegang.</> : <>Tampilan hanya baca untuk <b>{pilih.nama}</b>, hanya toko milik klien ini.</>}
         </p>
       </div>
@@ -121,7 +121,7 @@ function Isi({ klien }: { klien: Klien }) {
   const adaBo = bo.rows.length > 0
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
         <PilihPeriode p={P} />
         <Field label="Toko">
@@ -139,7 +139,8 @@ function Isi({ klien }: { klien: Klien }) {
 
       {a.hari === 0 && dari ? <Kosong teks="Tidak ada data di periode ini" hint="Pilih periode atau toko lain." /> : (
         <>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Tujuh kartu: layar lebar 4 di baris pertama dan 3 melebar penuh di baris kedua (tanpa kotak kosong di ujung); layar sedang 2 kolom, kartu terakhir selebar baris */}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-12 sm:[&>*:last-child]:col-span-2 lg:[&>*]:col-span-4 lg:[&>*:nth-child(-n+4)]:col-span-3 lg:[&>*:last-child]:col-span-4">
             <Kpi label="Pesanan selesai" nilai={teksAngka(a.selesai)} sumber="klien" rumus="Jumlah pesanan yang selesai diantar"
               sub={<Delta v={perubahan(a.selesai, b.selesai)} satuan="%" />} />
             <Kpi label="Ketepatan antar" nilai={teksPct(kete)} sumber="klien" rumus="Ontime ÷ pesanan selesai"
@@ -404,11 +405,11 @@ function Sumber({ s }: { s: 'klien' | 'dash' }) {
 
 function Kpi({ label, nilai, sub, sumber, rumus }: { label: string; nilai: string; sub: React.ReactNode; sumber: 'klien' | 'dash'; rumus: string }) {
   return (
-    <div className="card" title={rumus}>
+    <div className="card !py-3" title={rumus}>
       <div className="flex items-center justify-between gap-2"><span className="text-sm text-muted-foreground">{label}</span><Sumber s={sumber} /></div>
-      <div className="mt-1 text-3xl font-bold leading-tight">{nilai}</div>
-      <div className="mt-1 text-xs text-muted-foreground">{sub}</div>
-      <div className="mt-1 text-[11px] text-muted-foreground/80">{rumus}</div>
+      <div className="text-2xl font-bold leading-tight">{nilai}</div>
+      <div className="text-xs text-muted-foreground">{sub}</div>
+      <div className="text-[11px] text-muted-foreground/80">{rumus}</div>
     </div>
   )
 }
@@ -458,7 +459,7 @@ function TrenHarian({ hari, target }: { hari: Hari[]; target: number | null }) {
   const maks = Math.max(...hari.map((h) => Number(h.selesai)), 1)
   return (
     <div className="mt-3">
-      <div className="relative h-52" role="img" aria-label={`Grafik harian: batang pesanan selesai, garis ketepatan antar, ${hari.length} hari`}>
+      <div className="relative h-44" role="img" aria-label={`Grafik harian: batang pesanan selesai, garis ketepatan antar, ${hari.length} hari`}>
         <div className="absolute inset-0 flex items-end gap-px">
           {hari.map((h) => (
             <div key={h.tanggal} className="group relative flex h-full flex-1 items-end" title={`${tanggal(h.tanggal)}: ${teksAngka(Number(h.selesai))} pesanan, ketepatan ${teksPct(pct(Number(h.ontime), Number(h.selesai)))}`}>
@@ -520,7 +521,7 @@ function KehadiranHarian({ bo }: { bo: Bo[] }) {
   const lo = Math.max(0, Math.floor(Math.min(...semua, 100) - 5))
   return (
     <div className="mt-3">
-      <div className="relative h-40" role="img" aria-label="Grafik harian fulfillment rider dan tepat waktu masuk">
+      <div className="relative h-36" role="img" aria-label="Grafik harian fulfillment rider dan tepat waktu masuk">
         <Garis n={bo.length} lo={lo} hi={100} seri={[{ kelas: 'stroke-primary', nilai: f.map((t) => t.nilai) }, { kelas: 'stroke-success', nilai: m.map((t) => t.nilai) }]} />
         <span className="absolute left-1 top-0 rounded bg-card/80 px-1 text-[10px] text-muted-foreground">100%</span>
         <span className="absolute bottom-0 left-1 rounded bg-card/80 px-1 text-[10px] text-muted-foreground">{lo}%</span>

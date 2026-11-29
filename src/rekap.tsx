@@ -288,7 +288,7 @@ const HALAMAN_KLIEN = { id: 'klien' as Halaman, nama: 'Dashboard Klien', Ikon: H
 // klien: "semua" = Super-admin (semua toko klien), "dipegang" = Arcon (hanya DS yang dipegang; dijaga di database), kosong = Captain (tanpa pilihan ini)
 export function Dashboard({ klien }: { klien?: 'semua' | 'dipegang' }) {
   const daftar = klien ? [...HALAMAN, HALAMAN_KLIEN] : HALAMAN
-  const [hal, setHal] = useState<Halaman>('captain')
+  const [hal, setHal] = useState<Halaman>('bo') // halaman awal: On-time Performance (dari attendance/clock-in BO); halaman lain lewat tombol ikon
   const [geser, setGeser] = useState('') // animasi hanya setelah tab dipilih, bukan saat Dashboard pertama dibuka
   const idx = (h: Halaman) => daftar.findIndex((x) => x.id === h)
   const Ikon = daftar[idx(hal)].Ikon // ikon halaman yang sedang dibuka

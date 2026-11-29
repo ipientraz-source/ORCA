@@ -36,7 +36,7 @@ const tglWib = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600e3).t
 
 // Batang bertumpuk per hari (Pagi, Middle, Siang). Titik hitam di atas batang = ada perubahan budget pada hari itu.
 function Grafik({ data, ubahHari }: { data: Harian[]; ubahHari: Map<string, number> }) {
-  const W = 760, H = 280, L = 44, R = 12, T = 18, B = 30
+  const W = 1000, H = 270, L = 44, R = 12, T = 18, B = 30 // lebar 100% dengan viewBox: tingginya ikut melebar di layar besar, jadi dibatasi maxHeight di svg
   const w = W - L - R, h = H - T - B, n = data.length
   const mx = Math.max(...data.map(tot), 1) * 1.12
   const y = (v: number) => T + h - (v / mx) * h
@@ -45,7 +45,7 @@ function Grafik({ data, ubahHari }: { data: Harian[]; ubahHari: Map<string, numb
   const langkah = Math.ceil(n / 8)
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label="Tren budget harian">
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxHeight: 300 }} className="mx-auto block" role="img" aria-label="Tren budget harian">
         {[0, 1, 2, 3, 4].map((g) => {
           const yy = T + (h / 4) * g
           return (
