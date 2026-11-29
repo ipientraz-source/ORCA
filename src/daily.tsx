@@ -435,7 +435,7 @@ function Baris({
                   <>
                     <RiderPick riders={calon} value={backup} onChange={setBackup} placeholder="Pilih rider pengganti" />
                     {backup && !shiftDari(backup) && tutupan(backup).filter((a) => a.backup_untuk_id !== r.id).map((a) => (
-                      <span key={a.backup_untuk_id ?? 'tanpa'} className="text-xs text-muted-foreground">{nama(backup)} libur dan sudah menutup {shiftDari(a.backup_untuk_id ?? '') ?? 'shift lain'} untuk {nama(a.backup_untuk_id)}. Ini shift keduanya hari ini (maksimal 2 shift per rider).</span>
+                      <span key={a.backup_untuk_id ?? 'tanpa'} className="text-xs text-muted-foreground">{nama(backup)} libur dan sudah menutup {shiftKerja(a.backup_untuk_id ?? '') ?? 'shift lain'} untuk {nama(a.backup_untuk_id)}. Ini shift keduanya hari ini (maksimal 2 shift per rider).</span>
                     ))}
                     {backup && shiftKerja(backup) && (
                       <span className="text-xs text-muted-foreground">{nama(backup)} masuk {shiftKerja(backup)}{shiftKerja(backup) !== shiftDari(backup) ? ' (hasil tukar)' : ''}, lalu menutup {(backup === rekanTukar ? shift : shiftKerja(r.id)) ?? 'shift ini'}: long shift, dihitung 2 shift. Bila shift {shiftKerja(backup)}-nya ditukar, catat lewat Tukar shift pada {nama(backup)}.</span>
