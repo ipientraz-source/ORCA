@@ -237,6 +237,18 @@ test('rider libur menutup pagi untuk rider hasil tukar yang tidak masuk, lalu si
   await assert.rejects(catat(21, S3, 'alpha', EXTRA, 0, true), /dua shift|shift yang sama/)
 })
 
+test('rider nonaktif (resign) yang masih memegang slot jadwal tetap bisa dilaporkan: tidak hadir dengan pengganti atau tanpa pengganti', async () => {
+  await jadwal(22, S, 'siang'); await jadwal(22, S2, 'siang')
+  await db.exec(`update riders set status = 'nonaktif' where id in ('${S}', '${S2}')`)
+  try {
+    await catat(22, S, 'alpha', EXTRA, 0, false) // dengan pengganti
+    await catat(22, S2, 'izin', null, 0, false, true) // tanpa pengganti
+    assert.deepEqual((await absen(22, S)).map((r) => r.status), ['alpha'])
+    assert.deepEqual((await absen(22, S2)).map((r) => r.status), ['izin'])
+    assert.deepEqual((await absen(22, EXTRA)).map((r) => r.status), ['pengganti'])
+  } finally { await db.exec(`update riders set status = 'aktif' where id in ('${S}', '${S2}')`) }
+})
+
 test('pengganti_rider: dua penggantian di hari yang sama menampilkan shift masing-masing (pagi dan siang)', async () => {
   await jadwal(0, P, 'pagi'); await jadwal(0, S, 'siang')
   await catat(0, P, 'alpha', EXTRA, 0, true); await catat(0, S, 'alpha', EXTRA, 0, true)
