@@ -143,13 +143,15 @@ function Login({ onKode }: { onKode: (k: string) => void }) {
           <img src="/dash-logo.png" alt="Dash Electric" className="h-9 w-auto" />
         </div>
         <div className="relative">
-          <h2 className="text-4xl font-bold leading-tight mb-4">Jadwal rapi.<br />Kehadiran terpantau.</h2>
-          <p className="text-white/80 max-w-sm mb-8">Captain menyusun jadwal dan mencatat siapa yang masuk setiap hari. Super-admin bisa langsung melihat rekap kehadiran tanpa menghitung manual.</p>
+          <h2 className="text-4xl font-bold leading-tight mb-4">Every DS on schedule.<br />Every shift on time.</h2>
+          <p className="text-white/80 max-w-sm mb-8">Scheduling, attendance, orders, and On-time Performance for every DS, in one place.</p>
           <ul className="space-y-3 text-sm">
             {[
-              [CalendarDays, 'Jadwal per DS disusun langsung oleh Captain'],
-              [ClipboardCheck, 'Absensi harian cepat, cukup satu klik untuk hadir'],
-              [ShieldCheck, 'Data tiap DS aman: Captain hanya bisa membuka DS-nya sendiri'],
+              [CalendarDays, 'Shift Planner with auto-schedule'],
+              [ClipboardCheck, 'Real-time attendance and clock-in'],
+              [FileUp, 'Rider orders and client order data, summarized per DS'],
+              [TrendingUp, 'On-time Performance, fulfillment, and budget trend'],
+              [Send, 'Automatic WhatsApp reminders'],
             ].map(([I, t]) => {
               const Icon = I as LucideIcon
               return (
