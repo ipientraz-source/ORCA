@@ -98,11 +98,15 @@ Deno.serve(async (req) => {
       const nama = r.ds_namas.join(', ')
       const tujuan = o.tujuan.length ? o.tujuan : r.group_wa_id ? [r.group_wa_id] : []
       if (!tujuan.length) { hasil.push({ ds: nama, status: 'dilewati', alasan: 'grup tujuan belum diisi' }); continue }
+      // Pesan kustom tidak terkait satu DS (ds_ids kosong): dicatat dengan ds_id kosong, satu catatan per pesan per tanggal
+      const tanpaDs = r.ds_ids.length === 0
+      const ids: (string | null)[] = tanpaDs ? [null] : r.ds_ids
       // DS yang sudah tercatat terkirim tidak dicatat dua kali; bila semuanya sudah, pesan tidak dikirim lagi
-      const dasar = admin.from('log_wa').select('ds_id').eq('tanggal', o.tgl).eq('status', 'terkirim').in('ds_id', r.ds_ids)
+      const dasar0 = admin.from('log_wa').select('ds_id').eq('tanggal', o.tgl).eq('status', 'terkirim')
+      const dasar = tanpaDs ? dasar0.is('ds_id', null) : dasar0.in('ds_id', r.ds_ids)
       const { data: sudah } = await (o.pesanId ? dasar.eq('pesan_id', o.pesanId) : dasar.eq('sesi', o.sesi).is('pesan_id', null))
-      const sudahId = new Set((sudah ?? []).map((x: { ds_id: string }) => x.ds_id))
-      if (!o.ulang && r.ds_ids.every((id) => sudahId.has(id))) { hasil.push({ ds: nama, status: 'dilewati', alasan: 'sudah terkirim' }); continue }
+      const sudahId = new Set((sudah ?? []).map((x: { ds_id: string | null }) => x.ds_id))
+      if (!o.ulang && ids.every((id) => sudahId.has(id))) { hasil.push({ ds: nama, status: 'dilewati', alasan: 'sudah terkirim' }); continue }
 
       let ok = true
       const respons: string[] = []
@@ -123,11 +127,12 @@ Deno.serve(async (req) => {
       }
       // Kirim ulang: catatan terkirim yang lama diganti, karena hanya satu baris terkirim per DS per pesan (atau sesi) per hari yang diizinkan
       if (ok && o.ulang) {
-        const hapus = admin.from('log_wa').delete().eq('tanggal', o.tgl).eq('status', 'terkirim').in('ds_id', r.ds_ids)
+        const hapus0 = admin.from('log_wa').delete().eq('tanggal', o.tgl).eq('status', 'terkirim')
+        const hapus = tanpaDs ? hapus0.is('ds_id', null) : hapus0.in('ds_id', r.ds_ids)
         await (o.pesanId ? hapus.eq('pesan_id', o.pesanId) : hapus.eq('sesi', o.sesi).is('pesan_id', null))
       }
       await admin.from('log_wa').insert(
-        r.ds_ids.filter((id) => !(ok && !o.ulang && sudahId.has(id))).map((ds_id) => ({ tanggal: o.tgl, ds_id, sesi: o.sesi, pesan_id: o.pesanId, status: ok ? 'terkirim' : 'gagal', respons: respons.join(' | ') || null })),
+        ids.filter((id) => !(ok && !o.ulang && sudahId.has(id))).map((ds_id) => ({ tanggal: o.tgl, ds_id, sesi: o.sesi, pesan_id: o.pesanId, status: ok ? 'terkirim' : 'gagal', respons: respons.join(' | ') || null })),
       )
       hasil.push(ok ? { ds: nama, status: 'terkirim' } : { ds: nama, status: 'gagal', alasan: respons.join(' | ') })
       await tidur(JEDA_MS)
@@ -155,7 +160,9 @@ Deno.serve(async (req) => {
     if (dsIds && !dsIds.length) return { pesan: m.nama, tanggal: tgl, hasil: [], dilewati: 'Cakupan pesan ini tidak punya DS' }
     const grup = (m.grup ?? []).map((x) => x.trim()).filter(Boolean)
     // budget dan ringkasan satu pesan untuk semua DS terpilih; selebihnya laporan_wa_gabung (grup tiap DS bila tidak ada grup pilihan)
-    const { data: rows, error } = m.jenis === 'budget'
+    const { data: rows, error } = m.jenis === 'kustom'
+      ? await admin.rpc('laporan_kustom_wa', { p_pesan_id: m.id, p_tanggal: tgl }) // teks tulisan sendiri; variabel {tanggal} dan {hari} diganti di database
+      : m.jenis === 'budget'
       ? await admin.rpc('laporan_budget_wa', { p_tanggal: tgl, p_ds_ids: dsIds, p_grup: grup[0] ?? null })
       : m.jenis === 'ringkasan_mingguan' || m.jenis === 'ringkasan_bulanan'
         ? await admin.rpc('laporan_ringkasan_wa', { p_periode: m.jenis === 'ringkasan_mingguan' ? 'mingguan' : 'bulanan', p_tanggal: tgl, p_ds_ids: dsIds, p_grup: grup[0] ?? null })
