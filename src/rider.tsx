@@ -5,7 +5,8 @@ import { RiwayatMasukRider, JENIS } from './riwayat-masuk'
 
 const SHIFT: Record<string, string> = { pagi: 'Pagi', tengah: 'Middle', siang: 'Siang', off: 'Libur' }
 
-// pengganti: tanggal -> shift yang ditutup (null bila belum diketahui) dan jenisnya, untuk hari ketika Captain mencatat rider ini sebagai pengganti
+// pengganti: tanggal -> shift yang ditutup (null bila belum diketahui) dan jenisnya, untuk hari ketika Captain mencatat rider ini sebagai pengganti.
+// Rider libur bisa menutup dua shift di hari yang sama: shiftnya digabung dipisah koma (mis. 'pagi,siang') dan tampil 'Pagi + Siang'.
 type Png = { shift: string | null; jenis?: string | null }
 function List({ rows, pengganti = {} }: { rows: { tanggal: string; shift: string; ds?: string | null }[]; pengganti?: Record<string, Png> }) {
   if (!rows.length) return <Kosong teks="Belum ada jadwal" hint="Jadwal akan muncul di sini setelah Captain menyusunnya." />
@@ -21,7 +22,7 @@ function List({ rows, pengganti = {} }: { rows: { tanggal: string; shift: string
             <div className="font-semibold">
               {SHIFT[r.shift] ?? r.shift}
               {r.tanggal === today() && <span className="badge ml-2 bg-primary-soft text-primary-soft-foreground">Hari ini</span>}
-              {r.tanggal in pengganti && <span className="badge ml-2 bg-primary text-white">{JENIS[pengganti[r.tanggal].jenis ?? ''] ?? 'Pengganti'}{pengganti[r.tanggal].shift ? ` · ${SHIFT[pengganti[r.tanggal].shift!] ?? pengganti[r.tanggal].shift}` : ''}</span>}
+              {r.tanggal in pengganti && <span className="badge ml-2 bg-primary text-white">{JENIS[pengganti[r.tanggal].jenis ?? ''] ?? 'Pengganti'}{pengganti[r.tanggal].shift ? ` · ${pengganti[r.tanggal].shift!.split(',').map((x) => SHIFT[x] ?? x).join(' + ')}` : ''}</span>}
             </div>
             {r.ds && <div className="text-xs text-muted-foreground">{r.ds}</div>}
           </div>
@@ -70,7 +71,7 @@ export function RiderApp({ kode, out }: { kode: string; out: () => void }) {
         ) : (
           <>
             <Err msg={err} />
-            <List rows={daftar} pengganti={Object.fromEntries(png.rows.map((p) => [p.tanggal, { shift: p.shift, jenis: p.jenis }]))} />
+            <List rows={daftar} pengganti={png.rows.reduce<Record<string, Png>>((m, p) => { const lama = m[p.tanggal]; m[p.tanggal] = { jenis: lama?.jenis ?? p.jenis, shift: [lama?.shift, p.shift].filter(Boolean).join(',') || null }; return m }, {})} />
           </>
         )}
       </main>

@@ -141,10 +141,20 @@ function DailyInner({ ds }: { ds: Ds }) {
   // dan belum punya absensi lain (aturan yang sama dipaksakan di database)
   const penggantiDari = (id: string) => ac.rows.find((a) => a.status === 'pengganti' && a.backup_untuk_id === id)
   // Rider yang sudah dijadwalkan boleh lanjut menutup shift LAIN (long shift) bila ia hadir/belum diabsen dan belum menutup orang lain.
+  // Batas 2 shift per rider per hari (aturan database yang sama): rider terjadwal = shift sendiri + 1 shift tambahan; rider libur/tanpa jadwal =
+  // sampai 2 shift tambahan yang BERBEDA. Isian pengganti seorang rider tanpa jadwal bisa dua, satu per rider yang digantikan.
+  const tutupanPengganti = (id: string) => ac.rows.filter((a) => a.rider_id === id && a.status === 'pengganti')
   const calonPengganti = (id: string) =>
     riders.rows.filter((x) => {
       if (x.id === id) return false
-      if (!shift(x.id)) return !act(x.id) || (act(x.id)!.status === 'pengganti' && act(x.id)!.backup_untuk_id === id)
+      if (!shift(x.id)) {
+        const milik = ac.rows.filter((a) => a.rider_id === x.id)
+        if (milik.some((a) => a.status !== 'pengganti')) return false // punya absensi sendiri (mis. izin): tidak bisa jadi pengganti
+        const lain = milik.filter((a) => a.backup_untuk_id !== id) // shift tambahan yang sudah ia tutup untuk rider lain
+        if (lain.length >= 2) return false
+        // dua shift yang ditutup harus berbeda
+        return !lain.some((a) => a.backup_untuk_id && shiftKerja(a.backup_untuk_id) && shiftKerja(a.backup_untuk_id) === shiftKerja(id))
+      }
       const lain = longShift(x.id)
       if (lain && lain.backup_untuk_id !== id) return false
       // yang sudah bertukar shift pun boleh lanjut menutup shift lain, asalkan beda dari shift yang sedang ia kerjakan
@@ -213,6 +223,7 @@ function DailyInner({ ds }: { ds: Ds }) {
             shiftDari={shift}
             shiftKerja={shiftKerja}
             calon={calonPengganti(r.id)}
+            tutupan={tutupanPengganti}
             perlu={riders.rows.filter((x) => ['alpha', 'izin', 'sakit', 'tukar_libur'].includes(act(x.id)?.status ?? '') && !penggantiDari(x.id))}
             locked={locked}
             catat={catat}
@@ -234,7 +245,7 @@ function DailyInner({ ds }: { ds: Ds }) {
 }
 
 function Baris({
-  r, shift, act, nama, rekan, pengganti, longShift, shiftDari, shiftKerja, calon, perlu, locked, catat, hapus, konfirmasi,
+  r, shift, act, nama, rekan, pengganti, longShift, shiftDari, shiftKerja, calon, tutupan, perlu, locked, catat, hapus, konfirmasi,
 }: {
   r: Rider
   shift?: string
@@ -246,6 +257,7 @@ function Baris({
   shiftDari: (id: string) => string | undefined // shift terjadwal seorang rider pada tanggal ini
   shiftKerja: (id: string) => string | undefined // shift yang benar-benar dikerjakan (rider yang bertukar mengerjakan shift rekannya)
   calon: Rider[] // calon rider pengganti
+  tutupan: (id: string) => Act[] // isian pengganti seorang rider (rider tanpa jadwal bisa punya dua, satu per rider yang digantikan)
   perlu: Rider[] // rider tidak hadir yang belum punya pengganti: pilihan untuk "Jadikan pengganti"
   locked: boolean
   catat: Catat
@@ -323,6 +335,11 @@ function Baris({
             {act.status === 'pengganti' && act.backup_untuk_id ? ` untuk ${nama(act.backup_untuk_id)}` : ''}
           </span>
         )}
+        {!shift && tutupan(r.id).filter((a) => a !== act).map((a) => (
+          <span key={a.backup_untuk_id ?? 'tanpa'} className="badge bg-primary-soft text-primary-soft-foreground">
+            pengganti untuk {nama(a.backup_untuk_id)}{shiftDari(a.backup_untuk_id ?? '') ? ` (${shiftDari(a.backup_untuk_id ?? '')})` : ''}{a.insentif ? ` · + Insentif ${rupiah(a.insentif)}` : ''}
+          </span>
+        ))}
         {pengganti && act && act.status !== 'pengganti' && <span className="badge bg-primary-soft text-primary-soft-foreground">Pengganti: {nama(pengganti.rider_id)}{pengganti.insentif ? ` · + Insentif ${rupiah(pengganti.insentif)}` : ''}</span>}
         {act?.status === 'tukar' && act.backup_untuk_id && (
           <span className="badge bg-primary-soft text-primary-soft-foreground">
@@ -417,6 +434,9 @@ function Baris({
                 calon.length ? (
                   <>
                     <RiderPick riders={calon} value={backup} onChange={setBackup} placeholder="Pilih rider pengganti" />
+                    {backup && !shiftDari(backup) && tutupan(backup).filter((a) => a.backup_untuk_id !== r.id).map((a) => (
+                      <span key={a.backup_untuk_id ?? 'tanpa'} className="text-xs text-muted-foreground">{nama(backup)} libur dan sudah menutup {shiftDari(a.backup_untuk_id ?? '') ?? 'shift lain'} untuk {nama(a.backup_untuk_id)}. Ini shift keduanya hari ini (maksimal 2 shift per rider).</span>
+                    ))}
                     {backup && shiftKerja(backup) && (
                       <span className="text-xs text-muted-foreground">{nama(backup)} masuk {shiftKerja(backup)}{shiftKerja(backup) !== shiftDari(backup) ? ' (hasil tukar)' : ''}, lalu menutup {(backup === rekanTukar ? shift : shiftKerja(r.id)) ?? 'shift ini'}: long shift, dihitung 2 shift. Bila shift {shiftKerja(backup)}-nya ditukar, catat lewat Tukar shift pada {nama(backup)}.</span>
                     )}
