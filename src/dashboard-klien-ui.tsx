@@ -71,11 +71,10 @@ function usePeriode(klienId: string) {
 function PilihPeriode({ p }: { p: ReturnType<typeof usePeriode> }) {
   return (
     <>
-      <div role="tablist" aria-label="Periode" className="flex flex-wrap gap-2">
-        {([['7', '7 hari data terakhir'], ['30', '30 hari data terakhir'], ['semua', 'Semua data'], ['kustom', 'Pilih tanggal']] as const).map(([k, label]) => (
-          <button key={k} role="tab" aria-selected={p.preset === k} onClick={() => p.setPreset(k)} className={`tab !px-3 ${p.preset === k ? 'tab-on' : 'border border-border bg-card'}`}>{label}</button>
-        ))}
-      </div>
+      <Field label="Periode">
+        <Select className="w-56 max-w-full" value={p.preset} onChange={(v) => p.setPreset(v as Preset)}
+          opsi={([['7', '7 hari data terakhir'], ['30', '30 hari data terakhir'], ['semua', 'Semua data'], ['kustom', 'Pilih tanggal']] as const).map(([value, label]) => ({ value, label }))} />
+      </Field>
       {p.preset === 'kustom' && (
         <>
           <Field label="Dari"><input type="date" className="inp" value={p.kDari} min={p.ada?.awal} max={p.ada?.akhir} onChange={(e) => p.setKDari(e.target.value)} /></Field>
