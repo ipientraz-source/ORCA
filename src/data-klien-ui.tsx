@@ -192,7 +192,7 @@ function TokoKlien({ klien }: { klien: Klien }) {
   return (
     <div className="card space-y-3">
       <p className="text-sm text-muted-foreground">
-        Kode toko di file klien dikenali lewat <b>Kode Toko</b> yang dipasang pada DS, bukan lewat nama. {terpasang} DS terpasang ke klien ini. Toko yang kodenya belum dipasang <b>dilewati</b> saat unggah.
+        Kode toko di file klien dikenali lewat <b>Kode Toko</b> yang dipasang pada DS, bukan lewat nama. {terpasang} DS terpasang ke klien ini. Toko yang kodenya belum dipasang tetap disimpan sebagai <b>Toko lain</b> saat unggah.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <input className="inp w-64 max-w-full" placeholder="Cari DS…" value={cari} onChange={(e) => setCari(e.target.value)} aria-label="Cari DS" />
@@ -265,7 +265,8 @@ function Unggah({ klien, modeKlien = false }: { klien: Klien; modeKlien?: boolea
   const dsPerToko = useMemo(() => new Map(ds.rows.filter((d) => (modeKlien || d.klien_id === klien.id) && d.kode_toko).map((d) => [d.kode_toko as string, d.id])), [ds.rows, klien.id, modeKlien])
   const ring = useMemo(() => (berkas ? ringkas(berkas.hasil.baris) : null), [berkas])
   const belum = ring?.toko.filter((t) => !dsPerToko.has(t.kode)) ?? []
-  const siap = berkas ? berkas.hasil.baris.filter((b) => dsPerToko.has(b.kode_toko.toUpperCase())) : []
+  // Semua baris dikirim: toko yang kodenya terpasang masuk ke DS-nya, toko lain (belum punya DS) disimpan sebagai "Toko lain" oleh database
+  const siap = berkas ? berkas.hasil.baris : []
   const cocok = useMemo(() => (berkas && riders ? cocokkanMitra(berkas.hasil.mitra, riders, dsPerToko) : []), [berkas, riders, dsPerToko])
 
   async function baca(f: File | undefined) {
@@ -328,6 +329,7 @@ function Unggah({ klien, modeKlien = false }: { klien: Klien; modeKlien?: boolea
             <span className="badge bg-success-soft text-success">{laporan.baru} baru</span>
             <span className="badge bg-primary-soft text-primary">{laporan.ubah} diperbarui</span>
             <span className="badge bg-muted text-muted-foreground">{laporan.sama} tidak berubah</span>
+            {laporan.lewat > 0 && <span className="badge bg-primary-soft text-primary">{laporan.lewat} baris toko lain</span>}
             {laporan.tolak > 0 && <span className="badge bg-danger-soft text-danger">{laporan.tolak} ditolak</span>}
           </div>
           {laporan.ditolak.length > 0 && (
@@ -346,11 +348,10 @@ function Unggah({ klien, modeKlien = false }: { klien: Klien; modeKlien?: boolea
             <span className="badge bg-primary-soft text-primary">{ring.jumlah.toLocaleString('id-ID')} baris</span>
             <span className="badge bg-muted text-muted-foreground">{rentang(ring.awal || null, ring.akhir || null)}</span>
             <span className="badge bg-success-soft text-success">{ring.toko.length - belum.length} toko {modeKlien ? 'terdaftar' : 'terpasang'}</span>
-            {belum.length > 0 && <span className="badge bg-warning-soft text-warning">{belum.length} toko belum {modeKlien ? 'terdaftar' : 'terpasang'} (dilewati)</span>}
+            {belum.length > 0 && <span className="badge bg-primary-soft text-primary">{belum.length} toko tanpa DS (disimpan sebagai Toko lain)</span>}
             <button className="btn ml-auto" disabled={!siap.length || sibuk || siap.length > 20000} onClick={simpan}>{sibuk ? 'Menyimpan…' : `Simpan ${siap.length.toLocaleString('id-ID')} baris`}</button>
           </div>
           {siap.length > 20000 && <p className="text-sm text-danger">Satu unggahan maksimal 20.000 baris. Bagi file menjadi beberapa bagian per tanggal.</p>}
-          {!siap.length && <p className="text-sm text-warning">{modeKlien ? 'Belum ada toko di file ini yang terdaftar di Dash. Hubungi tim Dash untuk mendaftarkannya.' : 'Belum ada toko di file ini yang kodenya terpasang ke klien ini. Pasangkan tokonya di bawah atau di tab Toko klien.'}</p>}
           {belum.length > 0 && (modeKlien ? <TokoBelumTerdaftar belum={belum} /> : <PasangToko belum={belum} klien={klien} ds={ds.rows} selesai={ds.reload} />)}
           {!modeKlien && <Mitra cocok={cocok} memuat={riders === null} />}
         </>
@@ -363,7 +364,7 @@ function TokoBelumTerdaftar({ belum }: { belum: { kode: string; nama: string; ba
   const pg = usePage(belum, [belum.length])
   return (
     <div className="space-y-2">
-      <div className="text-sm"><b>Toko ini belum terdaftar di Dash</b> dan dilewati (tidak disimpan). Hubungi tim Dash untuk mendaftarkannya, lalu unggah ulang file yang sama.</div>
+      <div className="text-sm"><b>Toko ini belum terdaftar di Dash</b>. Datanya tetap tersimpan sebagai Toko lain (ikut dihitung di total, tanpa rincian per DS). Bila tokonya nanti didaftarkan tim Dash, unggah ulang file yang sama agar masuk ke DS-nya.</div>
       <div className="overflow-x-auto rounded-xl border border-border">
         <table className="tbl">
           <thead><tr><th>Kode toko</th><th>Nama di file</th><th>Baris</th></tr></thead>
@@ -382,7 +383,7 @@ function PasangToko({ belum, klien, ds, selesai }: { belum: { kode: string; nama
   const bebas = ds.filter((d) => (!d.klien_id || d.klien_id === klien.id) && !d.kode_toko)
   return (
     <div className="space-y-2">
-      <div className="text-sm"><b>Toko di file yang belum terpasang ke DS.</b> Toko ini dilewati dan tidak disimpan sampai dipasang. Hanya DS yang belum punya kode toko yang ditawarkan; untuk mengganti kode sebuah DS, ubah di tab Toko klien.</div>
+      <div className="text-sm"><b>Toko di file yang belum terpasang ke DS.</b> Toko ini tetap disimpan sebagai Toko lain (ikut dihitung di total). Bila ada DS-nya, pasang di sini lalu unggah ulang file yang sama agar masuk ke DS itu. Hanya DS yang belum punya kode toko yang ditawarkan; untuk mengganti kode sebuah DS, ubah di tab Toko klien.</div>
       <div className="overflow-x-auto rounded-xl border border-border">
         <table className="tbl">
           <thead><tr><th>Kode toko</th><th>Nama di file</th><th>Baris</th><th>Pasang ke DS</th></tr></thead>
@@ -467,7 +468,7 @@ function Riwayat({ klien }: { klien: Klien }) {
     <div className="card space-y-3">
       <div className="overflow-x-auto rounded-xl border border-border">
         <table className="tbl">
-          <thead><tr><th>Waktu</th><th>Oleh</th><th>Berkas</th><th>Periode data</th><th>Baru</th><th>Diperbarui</th><th>Tidak berubah</th><th>Ditolak</th><th>Dilewati</th></tr></thead>
+          <thead><tr><th>Waktu</th><th>Oleh</th><th>Berkas</th><th>Periode data</th><th>Baru</th><th>Diperbarui</th><th>Tidak berubah</th><th>Ditolak</th><th>Toko lain</th></tr></thead>
           <tbody>{pg.rows.map((x) => (
             <tr key={x.id}>
               <td className="whitespace-nowrap">{waktu(x.waktu)}</td><td className="text-xs">{x.oleh ?? '–'}</td><td className="text-xs">{x.berkas ?? '–'}</td>

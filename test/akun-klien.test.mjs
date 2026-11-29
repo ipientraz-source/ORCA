@@ -188,7 +188,10 @@ test('unggah mandiri: hanya untuk klien sendiri; akun nonaktif, Captain, Arcon, 
   for (const e of [CG, AA]) await assert.rejects(simpan(e, K1, [await baris()]), /Hanya Super-admin atau akun klien/)
   await assert.rejects(simpan(null, K1, [await baris()]), /permission denied/)
   const h = await simpan(KL1, K1, [await baris({ kode_mtr: 'KB1', ...angka(7) }), await baris({ kode_toko: 'T999', kode_mtr: 'KB2' })])
-  assert.deepEqual([h.baru, h.lewat, h.tolak], [1, 1, 0])
+  assert.deepEqual([h.baru, h.lewat, h.tolak], [2, 1, 0]) // T999 belum punya DS: tersimpan sebagai toko lain
+  // akun klien membaca toko lain miliknya sendiri; klien lain tidak
+  assert.equal((await as(KL1, () => q('select count(*)::int as n from order_klien_lain where kode_toko = \'T999\'')))[0].n, 1)
+  assert.equal((await as(KL2, () => q('select count(*)::int as n from order_klien_lain')))[0].n, 0)
   // T001 milik klien Dua mengarah ke DS C, bukan DS A
   await simpan(KL2, K2, [await baris({ kode_mtr: 'KC1', ...angka(6) })])
   assert.equal((await q(`select ds_id from order_klien where kode_mtr = 'KC1'`))[0].ds_id, DS_C)

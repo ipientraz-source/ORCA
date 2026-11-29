@@ -13,7 +13,7 @@ import { LaporanBulanan } from './laporan-klien-ui'
 type Klien = { id: string; nama: string; target_ketepatan: number | null; logo?: string | null }
 type Rentang = { awal: string; akhir: string; hari: number }
 type TokoDs = { id: string; nama: string; kode_toko: string | null }
-type Toko = { ds_id: string; ds_nama: string; kode_toko: string | null; selesai: number; ontime: number; late: number; pod_sesuai: number; pod_tidak: number; rider_hari: number; hari: number }
+type Toko = { ds_id: string | null; ds_nama: string; kode_toko: string | null; selesai: number; ontime: number; late: number; pod_sesuai: number; pod_tidak: number; rider_hari: number; hari: number }
 type Preset = '7' | '30' | 'semua' | 'kustom'
 
 const kosong = Promise.resolve({ data: [], error: null })
@@ -230,7 +230,7 @@ function RincianToko({ klienId, toko, nama, dari, sampai, onSemua }: { klienId: 
 // Baris order yang diunggah klien: per rider per hari (kode mitra; nama rider tidak pernah disimpan) atau ringkasan per hari per toko.
 // Dimuat per halaman dari database (setahun bisa puluhan ribu baris); unduhan CSV mengambil halaman demi halaman sampai MAKS_UNDUH baris.
 type BarisDetail = {
-  tanggal: string; ds_id: string; ds_nama: string; kode_toko: string | null; selesai: number; ontime: number; late: number; pod_sesuai: number; pod_tidak: number; total: number
+  tanggal: string; ds_id: string | null; ds_nama: string; kode_toko: string | null; selesai: number; ontime: number; late: number; pod_sesuai: number; pod_tidak: number; total: number
   kode_mtr?: string // mode rider
   rider?: number // mode hari: jumlah rider yang bekerja
 }
@@ -284,6 +284,27 @@ function DetailIsi({ klien }: { klien: Klien }) {
   const total = Number(baris.rows[0]?.total ?? 0)
   const halaman = Math.max(1, Math.ceil(total / ukuran))
 
+  // Nama rider (hanya untuk orang Dash): file klien hanya membawa kode mitra, jadi namanya dicari di rider ORCA lewat kode MTR.
+  // Tidak dipakai di tampilan klien, dan tabel riders memang tidak terbaca akun klien. Kode yang tidak cocok dengan rider ORCA dibiarkan kosong.
+  const tampilNama = !anda && mode === 'rider'
+  const [nama, setNama] = useState<Record<string, string>>({})
+  const cariNama = async (kode: string[]) => {
+    const hasil: Record<string, string> = Object.fromEntries(kode.map((k) => [k, '']))
+    for (let i = 0; i < kode.length; i += 200) {
+      const { data } = await sb.from('riders').select('kode_mtr,nama').in('kode_mtr', kode.slice(i, i + 200))
+      for (const d of (data ?? []) as { kode_mtr: string; nama: string }[]) hasil[d.kode_mtr.toUpperCase()] = d.nama
+    }
+    return hasil
+  }
+  useEffect(() => {
+    if (!tampilNama) return
+    const perlu = [...new Set(baris.rows.map((r) => r.kode_mtr).filter((k): k is string => !!k && !(k in nama)))]
+    if (!perlu.length) return
+    let batal = false
+    cariNama(perlu).then((h) => { if (!batal) setNama((p) => ({ ...p, ...h })) })
+    return () => { batal = true }
+  }, [baris.rows, tampilNama]) // eslint-disable-line react-hooks/exhaustive-deps
+
   async function unduh() {
     setMengunduh(true)
     try {
@@ -293,8 +314,9 @@ function DetailIsi({ klien }: { klien: Klien }) {
         if (error) return toast(error.message)
         semua.push(...((data ?? []) as BarisDetail[]))
       }
+      const namaCsv = tampilNama ? await cariNama([...new Set(semua.map((r) => r.kode_mtr).filter((k): k is string => !!k))]) : {}
       download(`detail-order-${klien.nama}-${dari}-${sampai}.csv`, toCsv(semua.map((r) => ({
-        Tanggal: r.tanggal, Toko: r.ds_nama, 'Kode toko': r.kode_toko ?? '', ...(mode === 'rider' ? { 'Kode mitra': r.kode_mtr ?? '' } : { 'Jumlah rider': r.rider ?? '' }),
+        Tanggal: r.tanggal, Toko: r.ds_nama, 'Kode toko': r.kode_toko ?? '', ...(mode === 'rider' ? { 'Kode mitra': r.kode_mtr ?? '', ...(tampilNama ? { 'Nama rider': namaCsv[r.kode_mtr ?? ''] ?? '' } : {}) } : { 'Jumlah rider': r.rider ?? '' }),
         'Pesanan selesai': r.selesai, Ontime: r.ontime, Late: r.late, 'Ketepatan antar (%)': r.selesai ? ((r.ontime * 100) / r.selesai).toFixed(1) : '',
         'POD sesuai': r.pod_sesuai, 'POD tidak sesuai': r.pod_tidak,
       }))))
@@ -333,13 +355,14 @@ function DetailIsi({ klien }: { klien: Klien }) {
         {baris.err ? <Err msg={baris.err} /> : !baris.rows.length ? <Kosong teks="Tidak ada baris yang cocok" hint="Ubah periode, toko, atau kata pencarian." /> : (
           <div className="overflow-x-auto rounded-xl border border-border">
             <table className="tbl">
-              <thead><tr><th>Tanggal</th><th>Toko</th><th>{mode === 'rider' ? 'Kode mitra' : 'Jumlah rider'}</th><th>Pesanan</th><th>Ontime</th><th>Late</th><th>Ketepatan</th><th>POD sesuai</th><th>POD tidak</th></tr></thead>
+              <thead><tr><th>Tanggal</th><th>Toko</th><th>{mode === 'rider' ? 'Kode mitra' : 'Jumlah rider'}</th>{tampilNama && <th>Nama rider</th>}<th>Pesanan</th><th>Ontime</th><th>Late</th><th>Ketepatan</th><th>POD sesuai</th><th>POD tidak</th></tr></thead>
               <tbody>
                 {baris.rows.map((r) => (
-                  <tr key={`${r.tanggal}|${r.ds_id}|${r.kode_mtr ?? ''}`}>
+                  <tr key={`${r.tanggal}|${r.ds_id ?? r.kode_toko}|${r.kode_mtr ?? ''}`}>
                     <td className="whitespace-nowrap">{tanggal(r.tanggal)}</td>
                     <td>{r.ds_nama}{r.kode_toko && <span className="ml-2 font-mono text-[11px] text-muted-foreground">{r.kode_toko}</span>}</td>
                     <td className="font-mono text-xs">{mode === 'rider' ? r.kode_mtr : r.rider}</td>
+                    {tampilNama && <td>{nama[r.kode_mtr ?? ''] || <span className="text-muted-foreground">–</span>}</td>}
                     <td>{teksAngka(Number(r.selesai))}</td>
                     <td>{teksAngka(Number(r.ontime))}</td>
                     <td className={Number(r.late) > 0 ? 'text-danger' : ''}>{teksAngka(Number(r.late))}</td>
@@ -480,7 +503,7 @@ function Peringkat({ toko, target }: { toko: Toko[]; target: number | null }) {
         const k = t.kete as number
         const bawah = target !== null && k < target
         return (
-          <li key={t.ds_id} className="text-sm" title={`${t.ds_nama}: ${teksAngka(Number(t.selesai))} pesanan`}>
+          <li key={t.ds_id ?? `lain|${t.kode_toko}`} className="text-sm" title={`${t.ds_nama}: ${teksAngka(Number(t.selesai))} pesanan`}>
             <div className="flex justify-between gap-2"><span className="truncate">{t.ds_nama}</span><b className={bawah ? 'text-danger' : ''}>{teksPct(k)}</b></div>
             <div className="h-2 rounded-full bg-muted"><div className={`h-2 rounded-full ${bawah ? 'bg-danger' : 'bg-success'}`} style={{ width: `${Math.max(((k - lo) / (100 - lo)) * 100, 3)}%` }} /></div>
           </li>
@@ -570,8 +593,8 @@ function TabelToko({ toko, target, klien, onPilih }: { toko: Toko[]; target: num
           <thead><tr><Th k="ds_nama">Toko</Th><Th k="selesai">Pesanan</Th><Th k="kete">Ketepatan antar</Th><Th k="late">Late</Th><Th k="pod">POD sesuai</Th><Th k="rider_hari">{kolomRider}</Th><Th k="per_rider">Per rider/hari</Th></tr></thead>
           <tbody>
             {pg.rows.map((t) => (
-              <tr key={t.ds_id} onClick={() => onPilih(t.ds_id)} onKeyDown={(e) => { if (e.key === 'Enter') onPilih(t.ds_id) }} tabIndex={0} className="cursor-pointer hover:bg-muted/50" title="Klik untuk melihat rincian toko ini">
-                <td>{t.ds_nama}{t.kode_toko && <span className="ml-2 font-mono text-[11px] text-muted-foreground">{t.kode_toko}</span>}</td>
+              <tr key={t.ds_id ?? `lain|${t.kode_toko}`} onClick={() => t.ds_id && onPilih(t.ds_id)} onKeyDown={(e) => { if (e.key === 'Enter' && t.ds_id) onPilih(t.ds_id) }} tabIndex={0} className={t.ds_id ? 'cursor-pointer hover:bg-muted/50' : ''} title={t.ds_id ? 'Klik untuk melihat rincian toko ini' : 'Toko lain: belum punya DS, ikut dihitung di total'}>
+                <td>{t.ds_nama}{t.kode_toko && <span className="ml-2 font-mono text-[11px] text-muted-foreground">{t.kode_toko}</span>}{!t.ds_id && <span className="ml-2 badge bg-muted text-muted-foreground">Toko lain</span>}</td>
                 <td>{teksAngka(Number(t.selesai))}</td>
                 <td className={target !== null && t.kete !== null && t.kete < target ? 'font-semibold text-danger' : ''}>{teksPct(t.kete)}</td>
                 <td>{teksAngka(Number(t.late))}</td>
