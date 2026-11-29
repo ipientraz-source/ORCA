@@ -12,6 +12,7 @@ const JENIS = [
   { value: 'budget', label: 'Budget (jumlah rider per shift)', perShift: false, ket: 'Budget rider per shift untuk tiap DS hari ini. Wajib memilih grup.' },
   { value: 'ringkasan_mingguan', label: 'Ringkasan mingguan (budget, fulfillment, rider baru, churn)', perShift: false, ket: 'Minggu Senin–Minggu yang baru lewat, dibanding minggu sebelumnya, dengan tanda ▲▼. Biasanya dikirim hari Senin.' },
   { value: 'ringkasan_bulanan', label: 'Ringkasan bulanan (budget, fulfillment, rider baru, churn)', perShift: false, ket: 'Bulan yang baru lewat, dibanding bulan sebelumnya, dengan tanda ▲▼. Dikirim pada tanggal yang dipilih tiap bulan.' },
+  { value: 'kustom', label: 'Pesan kustom (tulis sendiri)', perShift: false, ket: 'Teks yang kamu tulis sendiri, dikirim berulang pada hari dan jam yang diatur. Wajib memilih grup.' },
 ]
 const SHIFT = [{ value: 'pagi', label: 'Pagi' }, { value: 'tengah', label: 'Middle' }, { value: 'siang', label: 'Siang' }]
 const SUMBER = [{ value: 'captain', label: 'Absensi Captain' }, { value: 'bo', label: 'Clock-in BO (Dash Attendance)' }]
@@ -22,11 +23,11 @@ const CAKUPAN = [{ value: 'semua', label: 'Semua DS' }, { value: 'arcon', label:
 const SESI: Record<string, string> = {
   ingat_pagi: 'Pengingat pagi', laporan_pagi: 'Laporan pagi', ingat_tengah: 'Pengingat Middle', laporan_tengah: 'Laporan Middle',
   ingat_siang: 'Pengingat siang', laporan_siang: 'Laporan siang', laporan_hari: 'Fulfillment seharian', budget: 'Budget',
-  ringkasan_mingguan: 'Ringkasan mingguan', ringkasan_bulanan: 'Ringkasan bulanan',
+  ringkasan_mingguan: 'Ringkasan mingguan', ringkasan_bulanan: 'Ringkasan bulanan', kustom: 'Pesan kustom',
 }
 const wib = (iso: string) => new Date(iso).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-type Pesan = { id: string; nama: string; jenis: string; shift: string | null; jam: string; hari: number[]; tanggal_bulan: number | null; cakupan: string; cakupan_ids: string[]; grup: string[]; aktif: boolean; diubah: string; sumber?: string }
+type Pesan = { id: string; nama: string; jenis: string; shift: string | null; jam: string; hari: number[]; tanggal_bulan: number | null; cakupan: string; cakupan_ids: string[]; grup: string[]; aktif: boolean; diubah: string; sumber?: string; teks?: string | null }
 type Grup = { id: string; nama: string }
 type Log = { tanggal: string; sesi: string; status: string; waktu: string; respons: string | null; pesan_id: string | null }
 type Ds = { id: string; nama: string }
@@ -170,7 +171,7 @@ function BarisPesan({ m, terpilih, namaGrup, onPilih, reload }: { m: Pesan; terp
       <div className="min-w-40 flex-1">
         <b className="block">{m.nama}</b>
         <span className="block text-xs text-muted-foreground">
-          {ringkas} · {m.cakupan === 'semua' ? 'Semua DS' : m.cakupan === 'arcon' ? `${m.cakupan_ids.length} Arcon` : `${m.cakupan_ids.length} DS`} · {m.grup.length ? `${m.grup.length} grup: ${m.grup.map(namaGrup).join(', ')}` : 'grup tiap DS'}
+          {ringkas} · {m.jenis === 'kustom' ? '' : `${m.cakupan === 'semua' ? 'Semua DS' : m.cakupan === 'arcon' ? `${m.cakupan_ids.length} Arcon` : `${m.cakupan_ids.length} DS`} · `}{m.grup.length ? `${m.grup.length} grup: ${m.grup.map(namaGrup).join(', ')}` : 'grup tiap DS'}
         </span>
       </div>
       <button className={terpilih ? 'btn' : 'btn2'} onClick={onPilih} aria-pressed={terpilih}>{terpilih ? 'Dipilih' : 'Atur'}</button>
@@ -190,27 +191,31 @@ function EditorPesan({ m, dsl, arl, grupOpsi, muatGrup, onUlang, namaGrup, reloa
   const [cakIds, setCakIds] = useState<string[]>(m.cakupan_ids)
   const [grup, setGrup] = useState<string[]>(m.grup)
   const [sumber, setSumber] = useState(m.sumber ?? 'captain')
+  const [teks, setTeks] = useState(m.teks ?? '')
   const [manual, setManual] = useState('')
   const [sibuk, setSibuk] = useState(false)
 
   // Setelah disimpan atau dimuat ulang, isian mengikuti data tersimpan
   useEffect(() => {
-    setNama(m.nama); setJenis(m.jenis); setShift(m.shift ?? 'pagi'); setJam(m.jam); setHari(m.hari); setTglBulan(m.tanggal_bulan ?? 1); setCakupan(m.cakupan); setCakIds(m.cakupan_ids); setGrup(m.grup); setSumber(m.sumber ?? 'captain')
+    setNama(m.nama); setJenis(m.jenis); setShift(m.shift ?? 'pagi'); setJam(m.jam); setHari(m.hari); setTglBulan(m.tanggal_bulan ?? 1); setCakupan(m.cakupan); setCakIds(m.cakupan_ids); setGrup(m.grup); setSumber(m.sumber ?? 'captain'); setTeks(m.teks ?? '')
   }, [m])
 
   const info = JENIS.find((j) => j.value === jenis)
   const perShift = info?.perShift ?? false
   const bulanan = jenis === 'ringkasan_bulanan'
   const fulfillment = jenis === 'fulfillment_shift' || jenis === 'fulfillment_hari' // hanya pesan Fulfillment yang bisa memilih sumber data
+  const kustom = jenis === 'kustom' // teks tulisan sendiri: tanpa cakupan DS, wajib ada teks dan grup tujuan
   const jamSalah = !/^([01]\d|2[0-3]):[0-5]\d$/.test(jam)
-  const cakSalah = cakupan !== 'semua' && !cakIds.length
+  const cakSalah = !kustom && cakupan !== 'semua' && !cakIds.length
   const hariUrut = [...hari].sort()
   const hariSimpan = bulanan ? SEMUA_HARI : hariUrut
+  const cakupanSimpan = kustom ? 'semua' : cakupan
+  const teksSimpan = kustom ? teks.trim() : null
   const berubah =
     nama.trim() !== m.nama || jenis !== m.jenis || (perShift ? shift : null) !== m.shift || jam !== m.jam || hariSimpan.join() !== [...m.hari].sort().join() ||
-    (bulanan ? tglBulan : null) !== m.tanggal_bulan ||
-    cakupan !== m.cakupan || (cakupan === 'semua' ? [] : [...cakIds].sort()).join() !== [...m.cakupan_ids].sort().join() || grup.join('|') !== m.grup.join('|') || (fulfillment ? sumber : 'captain') !== (m.sumber ?? 'captain')
-  const invalid = !nama.trim() || jamSalah || !hariSimpan.length || cakSalah
+    (bulanan ? tglBulan : null) !== m.tanggal_bulan || teksSimpan !== (m.teks ?? null) ||
+    cakupanSimpan !== m.cakupan || (cakupanSimpan === 'semua' ? [] : [...cakIds].sort()).join() !== [...m.cakupan_ids].sort().join() || grup.join('|') !== m.grup.join('|') || (fulfillment ? sumber : 'captain') !== (m.sumber ?? 'captain')
+  const invalid = !nama.trim() || jamSalah || !hariSimpan.length || cakSalah || (kustom && (!teksSimpan || teks.length > 2000 || !grup.length))
 
   // Mengganti jenis menyesuaikan bawaan: mingguan biasanya Senin, bulanan memakai tanggal
   const gantiJenis = (v: string) => {
@@ -220,12 +225,12 @@ function EditorPesan({ m, dsl, arl, grupOpsi, muatGrup, onUlang, namaGrup, reloa
   }
 
   const simpan = async () => {
-    if (invalid) return toast('Periksa isian: nama, jam (jam:menit), minimal satu hari, dan cakupan tidak boleh kosong')
+    if (invalid) return toast(kustom ? 'Periksa isian: nama, teks pesan (maksimal 2.000 karakter), jam, minimal satu hari, dan minimal satu grup tujuan' : 'Periksa isian: nama, jam (jam:menit), minimal satu hari, dan cakupan tidak boleh kosong')
     setSibuk(true)
     const berhasil = await ok(
       sb.from('pesan_wa').update({
-        nama: nama.trim(), jenis, shift: perShift ? shift : null, jam, hari: hariSimpan, tanggal_bulan: bulanan ? tglBulan : null,
-        cakupan, cakupan_ids: cakupan === 'semua' ? [] : cakIds, grup, sumber: fulfillment ? sumber : 'captain', diubah: new Date().toISOString(),
+        nama: nama.trim(), jenis, shift: perShift ? shift : null, jam, hari: hariSimpan, tanggal_bulan: bulanan ? tglBulan : null, teks: teksSimpan,
+        cakupan: cakupanSimpan, cakupan_ids: cakupanSimpan === 'semua' ? [] : cakIds, grup, sumber: fulfillment ? sumber : 'captain', diubah: new Date().toISOString(),
       }).eq('id', m.id),
     )
     setSibuk(false)
@@ -237,7 +242,7 @@ function EditorPesan({ m, dsl, arl, grupOpsi, muatGrup, onUlang, namaGrup, reloa
   }
   const kirimSekarang = async () => {
     if (berubah) return toast('Simpan perubahan dulu, baru kirim.')
-    if (!m.grup.length && (m.jenis === 'budget' || m.jenis.startsWith('ringkasan_'))) return toast('Pesan ini wajib memilih minimal satu grup tujuan.')
+    if (!m.grup.length && (m.jenis === 'budget' || m.jenis === 'kustom' || m.jenis.startsWith('ringkasan_'))) return toast('Pesan ini wajib memilih minimal satu grup tujuan.')
     if (!(await konfirmasi(`Kirim "${m.nama}" sekarang${m.grup.length ? ` ke ${m.grup.length} grup` : ' ke grup tiap DS'}? Pesan asli langsung masuk WhatsApp.`, { judul: 'Kirim sekarang', ya: 'Kirim' }))) return
     setSibuk(true)
     const { data, error } = await sb.functions.invoke('kirim-laporan', { body: { pesan_id: m.id, ulang: true } })
@@ -278,6 +283,12 @@ function EditorPesan({ m, dsl, arl, grupOpsi, muatGrup, onUlang, namaGrup, reloa
           <input type="time" className="inp !w-32" value={jam} onChange={(e) => setJam(e.target.value)} />
         </Field>
       </div>
+      {kustom && (
+        <Field label="Teks pesan" hint="Variabel: {tanggal} jadi tanggal kirim (mis. 29 November 2026) dan {hari} jadi nama hari (mis. Minggu). Baris baru, *tebal*, dan emoji ikut terkirim apa adanya.">
+          <textarea className="inp min-h-56 w-full font-sans text-sm leading-relaxed" maxLength={2000} value={teks} onChange={(e) => setTeks(e.target.value)} placeholder={'*Reminder – Rider Shift Readiness | Shift 2* 🚀\n[ {tanggal} ]\n\nHi Team Arcon!\n…'} />
+          <div className={`mt-1 text-right text-xs ${teks.length > 1900 ? 'text-warning' : 'text-muted-foreground'}`}>{teks.length} / 2000 karakter</div>
+        </Field>
+      )}
       {bulanan ? (
         <Field label="Tanggal kirim tiap bulan" hint="Dibatasi sampai tanggal 28 supaya selalu ada di setiap bulan.">
           <Select className="sm:w-48" value={String(tglBulan)} onChange={(v) => setTglBulan(Number(v))} opsi={TANGGAL} />
@@ -296,7 +307,7 @@ function EditorPesan({ m, dsl, arl, grupOpsi, muatGrup, onUlang, namaGrup, reloa
           {!hari.length && <p className="mt-1 text-xs text-danger">Pilih minimal satu hari.</p>}
         </div>
       )}
-      <div>
+      {!kustom && <div>
         <Field label="Cakupan" hint="DS yang hari itu belum ada jadwalnya di Orca tidak ikut dilaporkan.">
           <Select className="sm:w-72" value={cakupan} onChange={(v) => { setCakupan(v); setCakIds([]) }} opsi={CAKUPAN} />
         </Field>
@@ -312,7 +323,7 @@ function EditorPesan({ m, dsl, arl, grupOpsi, muatGrup, onUlang, namaGrup, reloa
           </div>
         )}
         {cakSalah && <p className="mt-1 text-xs text-danger">Pilih minimal satu.</p>}
-      </div>
+      </div>}
       <div>
         <label className="lbl">Kirim ke grup</label>
         <div className="mb-2 flex flex-wrap gap-2">
@@ -322,7 +333,7 @@ function EditorPesan({ m, dsl, arl, grupOpsi, muatGrup, onUlang, namaGrup, reloa
               <button type="button" aria-label={`Hapus ${namaGrup(g)}`} onClick={() => setGrup(grup.filter((x) => x !== g))}>✕</button>
             </span>
           ))}
-          {!grup.length && <span className="text-xs text-muted-foreground">Belum ada grup: pesan dikirim ke grup tiap DS (diatur di Hub Control). Budget dan ringkasan wajib memilih grup.</span>}
+          {!grup.length && <span className={`text-xs ${kustom ? 'text-danger' : 'text-muted-foreground'}`}>{kustom ? 'Pilih minimal satu grup tujuan: pesan kustom tidak punya grup tiap DS.' : 'Belum ada grup: pesan dikirim ke grup tiap DS (diatur di Hub Control). Budget dan ringkasan wajib memilih grup.'}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {sisaGrup.length > 0 && <Select className="sm:w-72" value="" onChange={tambahGrup} placeholder="Pilih grup dari akun Fonnte…" opsi={sisaGrup.map((g) => ({ value: g.id, label: g.nama || g.id }))} />}
