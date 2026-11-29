@@ -163,6 +163,19 @@ function DsCard({ d, riders, candidates, arcons, semuaDs, reload, terbatas = fal
     reload()
   }
 
+  // Captain turun jadi rider biasa tanpa harus menunjuk pengganti: orang, kode MTR, jadwal, dan riwayatnya tetap; email dikosongkan (rider masuk dengan Kode MTR)
+  const turunkan = async () => {
+    if (!cap) return
+    const yakin = await konfirmasi(
+      `${cap.nama} (${cap.email ?? 'tanpa email'}) turun jadi rider biasa. Emailnya dikosongkan (rider masuk dengan Kode MTR); nama, jadwal, dan riwayatnya tetap. Semua DS yang ia pegang jadi tanpa Captain sampai Anda menunjuk yang baru.`,
+      { judul: `Turunkan ${cap.nama} jadi rider?`, ya: 'Turunkan jadi rider', bahaya: true },
+    )
+    if (yakin && (await ok(sb.rpc('turunkan_captain', { p_rider: cap.id })))) {
+      toast.ok(`${cap.nama} sekarang rider biasa.`)
+      reload()
+    }
+  }
+
   const ubahAktif = async () => {
     const nonaktif = d.aktif === false
     const pesan = nonaktif ? `Aktifkan lagi ${d.nama}? DS muncul lagi di daftar pilihan.` : `Nonaktifkan ${d.nama}? DS disembunyikan dari daftar pilihan. Semua data dan riwayatnya tetap utuh, dan bisa diaktifkan lagi kapan saja.`
@@ -269,6 +282,7 @@ function DsCard({ d, riders, candidates, arcons, semuaDs, reload, terbatas = fal
         {terbatas && <p className="mt-2 text-xs text-muted-foreground">Captain membuat password sendiri lewat "Lupa password / buat password?" di layar masuk. Calon: rider DS ini atau yang belum punya DS. Rider DS lain hanya bisa dipindah Super-admin.</p>}
         <div className="mt-3 flex items-center gap-3">
           <button className="btn2" disabled={!!kurang} onClick={tunjuk}>{cap ? 'Ganti Captain' : 'Jadikan Captain'}</button>
+          {cap && !terbatas && <button className="btn2 !text-danger" title="Captain jadi rider biasa; DS ini tanpa Captain sampai ditunjuk yang baru" onClick={turunkan}>Turunkan jadi rider</button>}
           {kurang && <span className="text-xs text-muted-foreground">{kurang}</span>}
         </div>
       </div>

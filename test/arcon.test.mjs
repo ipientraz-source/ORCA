@@ -380,6 +380,30 @@ test('Super-admin menaikkan Captain jadi Arcon: email dan riwayat tetap, DS dile
   await as('cap-uji@test.local', async () => assert.deepEqual(await nama(), ['Captain Uji', 'Rider Uji'])) // kini melihat DS-nya sebagai Arcon
 })
 
+test('Super-admin menurunkan Captain jadi rider tanpa pengganti: email dikosongkan, DS tanpa Captain, orang dan riwayatnya tetap; selain Super-admin dan selain Captain ditolak', async () => {
+  const [DT, CT, RT] = [id(170), id(171), id(172)]
+  await db.exec(`
+    insert into ds (id, nama, kuota_pagi, kuota_siang) values ('${DT}', 'DS Uji Turun', 1, 1);
+    insert into riders (id, kode_mtr, nama, ds_id, peran, email, status) values
+      ('${CT}', 'MTR-CT', 'Captain Turun', '${DT}', 'captain', 'cap-turun@test.local', 'aktif'),
+      ('${RT}', 'MTR-RTU', 'Rider Biasa', '${DT}', 'rider', null, 'aktif');
+    update ds set captain_id = '${CT}' where id = '${DT}';
+    insert into jadwal (tanggal, rider_id, shift, ds_id) values (today_wib() + 1, '${CT}', 'pagi', '${DT}');`)
+  await as(AA, async () => await assert.rejects(q('select turunkan_captain($1)', [CT]), /Hanya Super-admin/))
+  await as('cap-turun@test.local', async () => await assert.rejects(q('select turunkan_captain($1)', [CT]), /Hanya Super-admin/))
+  await as(S, async () => {
+    await assert.rejects(q('select turunkan_captain($1)', [RT]), /Hanya Captain/) // rider biasa bukan Captain
+    await assert.rejects(q('select turunkan_captain($1)', [R_AA]), /Hanya Captain/) // Arcon juga tidak
+    assert.equal((await q('select turunkan_captain($1) n', [CT]))[0].n, 1)
+  })
+  const [r] = await q('select peran, ds_id, email, status, nama, kode_mtr from riders where id = $1', [CT])
+  assert.deepEqual({ ...r }, { peran: 'rider', ds_id: DT, email: null, status: 'aktif', nama: 'Captain Turun', kode_mtr: 'MTR-CT' })
+  assert.equal((await q('select captain_id from ds where id = $1', [DT]))[0].captain_id, null)
+  assert.equal((await q('select count(*)::int n from jadwal where rider_id = $1', [CT]))[0].n, 1) // jadwalnya tetap
+  assert.equal((await q("select count(*)::int n from log_aktivitas where aksi = 'captain jadi rider'"))[0].n >= 1, true)
+  await as('cap-turun@test.local', async () => assert.equal((await q('select my_peran() p'))[0].p, null)) // email lamanya tidak lagi dikenali
+})
+
 test('Rider berakun email dinaikkan jadi Arcon: jadwal ke depan dihapus, yang lampau tetap, motor dilepas; tanpa email ditolak', async () => {
   const [DR, RE, RT, MR] = [id(160), id(161), id(162), id(163)]
   await db.exec(`

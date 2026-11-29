@@ -84,6 +84,20 @@ export function Pengguna() {
     }
   }
 
+  // Captain turun jadi rider biasa (tanpa menunjuk pengganti): orang, kode MTR, jadwal, dan riwayat tetap; email dikosongkan. DS yang dipegang jadi tanpa Captain.
+  const turunkanCaptain = async (r: Rider) => {
+    const dsnya = dipegang(r)
+    const yakin = await konfirmasi(
+      `${r.nama} (${r.email ?? 'tanpa email'}) turun jadi rider biasa. Emailnya dikosongkan (rider masuk dengan Kode MTR); nama, jadwal, dan riwayatnya tetap. ${dsnya.length ? `DS ${dsnya.join(', ')} jadi tanpa Captain sampai Anda menunjuk yang baru.` : 'Ia tidak memegang DS.'}`,
+      { judul: `Turunkan ${r.nama} jadi rider?`, ya: 'Turunkan jadi rider', bahaya: true },
+    )
+    if (yakin && (await ok(sb.rpc('turunkan_captain', { p_rider: r.id })))) {
+      toast.ok(`${r.nama} sekarang rider biasa.`)
+      rs.reload()
+      dsl.reload()
+    }
+  }
+
   return (
     <div>
       <Err msg={rs.err || dsl.err} />
@@ -157,6 +171,9 @@ export function Pengguna() {
                         <button className="btn2" disabled={!r.email} title={r.email ? 'Naikkan jadi Arcon' : 'Captain ini belum punya email login'} onClick={() => jadikanArcon(r)}>
                           Jadikan Arcon
                         </button>
+                      )}
+                      {r.peran === 'captain' && (
+                        <button className="btn2 ml-1.5 !text-danger" title="Jadi rider biasa; email dikosongkan, DS yang dipegang tanpa Captain" onClick={() => turunkanCaptain(r)}>Turunkan jadi rider</button>
                       )}
                       {r.peran === 'rider' && r.email && (
                         <button className="btn2 ml-1.5" title="Hapus email: tetap rider, masuk dengan Kode MTR" onClick={() => hapusEmail(r)}>Hapus email</button>
