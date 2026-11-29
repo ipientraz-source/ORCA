@@ -319,12 +319,17 @@ export function JadwalGrid({ ds, editable, awalDari }: { ds: Ds; editable: boole
     }
   }, [ds.id])
 
-  const kq = (d: string): Kq => kuota[d] ?? { pagi: ds.kuota_pagi, siang: ds.kuota_siang, tengah: ds.kuota_tengah ?? 0, cadangan: 0 }
+  // Budget bawaan DS diambil SEGAR dari database, bukan dari objek ds yang dimuat saat login. Objek lama bisa usang (mis. Super-admin mengubah budget DS
+  // di Hub Control saat Captain masih membuka aplikasi); menyimpan jadwal lalu menulis budget lama itu sebagai "budget harian berbeda dari bawaan" untuk
+  // semua hari di periode, dan budget yang sudah diatur di Hub Control tertimpa tanpa disadari.
+  const dsSegar = useRows<Ds>(() => sb.from('ds').select('*').eq('id', ds.id), [ds.id])
+  const dsk = dsSegar.rows[0] ?? ds
+  const kq = (d: string): Kq => kuota[d] ?? { pagi: dsk.kuota_pagi, siang: dsk.kuota_siang, tengah: dsk.kuota_tengah ?? 0, cadangan: 0 }
   const cnt = (d: string, s: string) => riders.rows.filter((r) => g[`${r.id}|${d}`] === s).length
   const shown = riders.rows.filter((r) => (r.nama + (r.kode_mtr ?? '')).toLowerCase().includes(q.toLowerCase()))
   const adaIsi = days.some((d) => riders.rows.some((r) => kerjaShift(g[`${r.id}|${d}`])))
   // Shift tengah tampil bila DS memakainya (bawaan atau per hari), sudah ada isiannya, atau dinyalakan lewat tombol "+ Shift tengah"
-  const tengahAktif = tampilTengah || (ds.kuota_tengah ?? 0) > 0 || days.some((d) => kq(d).tengah > 0 || riders.rows.some((r) => g[`${r.id}|${d}`] === 'tengah'))
+  const tengahAktif = tampilTengah || (dsk.kuota_tengah ?? 0) > 0 || days.some((d) => kq(d).tengah > 0 || riders.rows.some((r) => g[`${r.id}|${d}`] === 'tengah'))
   const siklus = tengahAktif ? SIKLUS_TENGAH : SIKLUS
   const stat = ringkasanKeadilan(g, riders.rows.map((r) => r.id), days)
   // lebih dari 6 hari kerja dalam satu minggu Senin–Minggu → tandai merah
@@ -335,7 +340,7 @@ export function JadwalGrid({ ds, editable, awalDari }: { ds: Ds; editable: boole
   }
   const ubahKuota = (d: string, f: 'pagi' | 'siang' | 'tengah' | 'cadangan', v: string) => {
     const n = Math.max(0, Math.min(f === 'cadangan' ? 100 : 500, Math.floor(+v || 0)))
-    setKuota((s) => ({ ...s, [d]: { ...(s[d] ?? { pagi: ds.kuota_pagi, siang: ds.kuota_siang, tengah: ds.kuota_tengah ?? 0, cadangan: 0 }), [f]: n } }))
+    setKuota((s) => ({ ...s, [d]: { ...(s[d] ?? { pagi: dsk.kuota_pagi, siang: dsk.kuota_siang, tengah: dsk.kuota_tengah ?? 0, cadangan: 0 }), [f]: n } }))
   }
 
   // ── ganti periode ──
@@ -389,7 +394,7 @@ export function JadwalGrid({ ds, editable, awalDari }: { ds: Ds; editable: boole
         kuotaBaru[d] = k
         kuotaHari[d] = bagiCadangan({ pagi: k.pagi, siang: k.siang, tengah: k.tengah }, k.cadangan)
       }
-      const { grid, kurang, langgar } = buatDraf(ids, days, ds.kuota_pagi, ds.kuota_siang, { riwayat: hitungRiwayat(data ?? [], ids, dari), kuotaHari, kuotaTengah: ds.kuota_tengah ?? 0, tetap })
+      const { grid, kurang, langgar } = buatDraf(ids, days, dsk.kuota_pagi, dsk.kuota_siang, { riwayat: hitungRiwayat(data ?? [], ids, dari), kuotaHari, kuotaTengah: dsk.kuota_tengah ?? 0, tetap })
       const kunci = Object.fromEntries(Object.entries(tetap).filter(([, v]) => v === 'off')) // libur terkunci tetap tampil
       if (efek) await new Promise((r) => setTimeout(r, Math.max(0, 1500 - (Date.now() - mulai)))) // beri waktu efek HUD terlihat
       setG({ ...grid, ...kunci })

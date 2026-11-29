@@ -76,7 +76,10 @@ export function AbsensiSemua({ dsList }: { dsList?: Ds[] }) {
 function DailyInner({ ds }: { ds: Ds }) {
   const [tgl, setTgl] = useState(today())
   const [q, setQ] = useState('')
-  const riders = useRows<Rider>(() => sb.from('riders').select('*').eq('ds_id', ds.id).eq('status', 'aktif').order('nama'), [ds.id])
+  // Semua rider DS, termasuk yang sudah nonaktif (resign): budget tetap dipertahankan sampai diubah, jadi slot jadwal yang masih dipegang rider nonaktif
+  // harus tetap bisa dilaporkan Captain (mis. Tidak hadir, dengan atau tanpa pengganti). Rider nonaktif TIDAK ditawarkan sebagai pengganti atau rekan tukar.
+  const riders = useRows<Rider>(() => sb.from('riders').select('*').eq('ds_id', ds.id).order('nama'), [ds.id])
+  const aktif = riders.rows.filter((r) => r.status === 'aktif')
   const jd = useRows<{ rider_id: string; shift: string }>(() => sb.from('jadwal').select('rider_id,shift').eq('ds_id', ds.id).eq('tanggal', tgl), [ds.id, tgl])
   const ac = useRows<Act>(
     () => sb.from('actual_harian').select('rider_id,status,backup_untuk_id,penjelasan,potongan,insentif,tanpa_pengganti,tukar_dikonfirmasi').eq('ds_id', ds.id).eq('tanggal', tgl),
@@ -90,7 +93,9 @@ function DailyInner({ ds }: { ds: Ds }) {
   // Budget per shift hari itu (sama dengan Shift Planner): kuota harian bila ada, selain itu kuota bawaan DS. Penyebut penghitung tab memakai budget ini,
   // jadi slot yang tidak terisi rider aktif (rider dinonaktifkan tapi masih di jadwal, atau jadwal kurang) terlihat sebagai kekurangan, bukan mengecilkan budget.
   const kh = useRows<{ kuota_pagi: number; kuota_siang: number; kuota_tengah?: number }>(() => sb.from('kuota_harian').select('*').eq('ds_id', ds.id).eq('tanggal', tgl), [ds.id, tgl])
-  const budget = (t: TabShift) => (t === 'pagi' ? kh.rows[0]?.kuota_pagi ?? ds.kuota_pagi : t === 'siang' ? kh.rows[0]?.kuota_siang ?? ds.kuota_siang : t === 'tengah' ? kh.rows[0]?.kuota_tengah ?? ds.kuota_tengah ?? 0 : 0)
+  const dsS = useRows<Ds>(() => sb.from('ds').select('*').eq('id', ds.id), [ds.id]) // bawaan budget segar (objek ds dari login bisa usang)
+  const dsk = dsS.rows[0] ?? ds
+  const budget = (t: TabShift) => (t === 'pagi' ? kh.rows[0]?.kuota_pagi ?? dsk.kuota_pagi : t === 'siang' ? kh.rows[0]?.kuota_siang ?? dsk.kuota_siang : t === 'tengah' ? kh.rows[0]?.kuota_tengah ?? dsk.kuota_tengah ?? 0 : 0)
   const nama = (id: string | null) => riders.rows.find((r) => r.id === id)?.nama ?? '?'
   const shift = (id: string) => jd.rows.find((r) => r.rider_id === id && r.shift !== 'off')?.shift
   // Rider yang dijadwalkan bisa punya dua isian: miliknya sendiri (hadir, dst.) dan isian pengganti bila ia lanjut menutup shift lain (long shift).
@@ -153,7 +158,7 @@ function DailyInner({ ds }: { ds: Ds }) {
   // sampai 2 shift tambahan yang BERBEDA. Isian pengganti seorang rider tanpa jadwal bisa dua, satu per rider yang digantikan.
   const tutupanPengganti = (id: string) => ac.rows.filter((a) => a.rider_id === id && a.status === 'pengganti')
   const calonPengganti = (id: string) =>
-    riders.rows.filter((x) => {
+    aktif.filter((x) => {
       if (x.id === id) return false
       if (!shift(x.id)) {
         const milik = ac.rows.filter((a) => a.rider_id === x.id)
@@ -215,7 +220,7 @@ function DailyInner({ ds }: { ds: Ds }) {
         )}
         {!dicari && total > hitung(tab).jadwal && hitung(tab).jadwal > 0 && (
           <span className="text-sm text-warning" title="Budget shift ini lebih besar dari rider aktif yang terjadwal">
-            {total - hitung(tab).jadwal} dari budget {total} belum terisi rider aktif. Cek Shift Planner (rider nonaktif di jadwal?)
+            {total - hitung(tab).jadwal} dari budget {total} belum ada ridernya di jadwal. Isi di Shift Planner
           </span>
         )}
         {dicari && <span className="text-sm text-muted-foreground">Hasil pencarian dari semua shift</span>}
@@ -230,7 +235,7 @@ function DailyInner({ ds }: { ds: Ds }) {
             shift={shift(r.id)}
             act={act(r.id)}
             nama={nama}
-            rekan={riders.rows.filter((x) => x.id !== r.id && !(shift(x.id) && shift(x.id) === shift(r.id)))} // tukar butuh shift berbeda
+            rekan={aktif.filter((x) => x.id !== r.id && !(shift(x.id) && shift(x.id) === shift(r.id)))} // tukar butuh shift berbeda
             pengganti={penggantiDari(r.id)}
             longShift={longShift(r.id)}
             shiftDari={shift}
@@ -248,7 +253,7 @@ function DailyInner({ ds }: { ds: Ds }) {
       </div>
       <div className="mt-3"><Pagination {...pg} /></div>
       <TambahPengganti
-        kandidat={riders.rows.filter((r) => !listed.some((l) => l.id === r.id))}
+        kandidat={aktif.filter((r) => !listed.some((l) => l.id === r.id))}
         terjadwal={terjadwal}
         locked={locked}
         catat={catat}
@@ -337,6 +342,7 @@ function Baris({
         <div className="min-w-40">
           {terisi && <span className="mr-1 font-bold text-success" title="Sudah diabsen" aria-label="Sudah diabsen">✓</span>}
           <b>{r.nama}</b> <span className="text-muted-foreground/70 text-xs">{r.kode_mtr}</span>
+          {r.status === 'nonaktif' && <span className="badge ml-1.5 bg-muted text-muted-foreground" title="Rider sudah nonaktif (resign), tetapi slot jadwal dan budgetnya masih dipertahankan. Laporkan sebagai Tidak hadir (dengan pengganti bila ada) agar absensi hari ini lengkap.">nonaktif · slot dipertahankan</span>}
           <div className="text-xs text-muted-foreground capitalize">
             {act?.status === 'tukar' && act.backup_untuk_id && shiftDari(act.backup_untuk_id) ? `${shift} → ${shiftDari(act.backup_untuk_id)} (tukar)` : shift ?? 'tidak ada di jadwal'}
           </div>
