@@ -92,14 +92,15 @@ Deno.serve(async (req) => {
   // ── Kirim baris pesan ke tujuan, catat ke log_wa ──
   // tujuan tetap (grup yang dipilih di pesan) menggantikan grup tiap DS. Terkirim bila SEMUA grup tujuan menerima; bila ada yang gagal, dicatat gagal
   // dan percobaan berikutnya mengulang ke semua grup (ponytail: belum dicatat per grup).
-  const kirimBaris = async (rows: Baris[], o: { tgl: string; sesi: string; pesanId: string | null; tujuan: string[]; ulang: boolean }): Promise<Hasil[]> => {
+  const kirimBaris = async (rows: Baris[], o: { tgl: string; sesi: string; pesanId: string | null; tujuan: string[]; ulang: boolean; kustom?: boolean }): Promise<Hasil[]> => {
     const hasil: Hasil[] = []
     for (const r of rows) {
       const nama = r.ds_namas.join(', ')
       const tujuan = o.tujuan.length ? o.tujuan : r.group_wa_id ? [r.group_wa_id] : []
       if (!tujuan.length) { hasil.push({ ds: nama, status: 'dilewati', alasan: 'grup tujuan belum diisi' }); continue }
-      // Pesan kustom tidak terkait satu DS (ds_ids kosong): dicatat dengan ds_id kosong, satu catatan per pesan per tanggal
-      const tanpaDs = r.ds_ids.length === 0
+      // Pesan kustom tidak terkait satu DS (ds_ids kosong): dicatat dengan ds_id kosong, satu catatan per pesan per tanggal.
+      // Hanya untuk jenis kustom: jenis lain dengan ds_ids kosong tetap diperlakukan seperti sebelumnya.
+      const tanpaDs = o.kustom === true && r.ds_ids.length === 0
       const ids: (string | null)[] = tanpaDs ? [null] : r.ds_ids
       // DS yang sudah tercatat terkirim tidak dicatat dua kali; bila semuanya sudah, pesan tidak dikirim lagi
       const dasar0 = admin.from('log_wa').select('ds_id').eq('tanggal', o.tgl).eq('status', 'terkirim')
@@ -168,7 +169,7 @@ Deno.serve(async (req) => {
         ? await admin.rpc('laporan_ringkasan_wa', { p_periode: m.jenis === 'ringkasan_mingguan' ? 'mingguan' : 'bulanan', p_tanggal: tgl, p_ds_ids: dsIds, p_grup: grup[0] ?? null })
         : await admin.rpc('laporan_wa_gabung', { p_sesi: sesiPesan, p_tanggal: tgl, p_ds_ids: dsIds, p_grup_semua: grup[0] ?? null, ...(m.sumber === 'bo' ? { p_sumber: 'bo' } : {}) })
     if (error) return { error: error.message }
-    return { pesan: m.nama, tanggal: tgl, hasil: await kirimBaris((rows ?? []) as Baris[], { tgl, sesi: sesiPesan, pesanId: m.id, tujuan: grup, ulang }) }
+    return { pesan: m.nama, tanggal: tgl, hasil: await kirimBaris((rows ?? []) as Baris[], { tgl, sesi: sesiPesan, pesanId: m.id, tujuan: grup, ulang, kustom: m.jenis === 'kustom' }) }
   }
 
   // ── 'auto': dipanggil cron tiap 5 menit. Database (pesan_wa_jatuh_tempo) menjawab pesan mana yang jamnya sudah tiba; saklar utama mati = tidak ada ──
