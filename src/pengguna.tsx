@@ -1,6 +1,6 @@
 // Pengguna: semua orang di sistem dikelompokkan menurut peran (Super-admin, Arcon, Captain, Rider). Hanya Super-admin.
 import { useState } from 'react'
-import { Network, ShieldCheck, UserCog, UserPlus, Users } from 'lucide-react'
+import { Handshake, Network, ShieldCheck, UserCog, UserPlus, Users } from 'lucide-react'
 import { DialogBerhenti } from './berhenti'
 import { sb, useRows, ok, toast, konfirmasi, Err, Kosong, Stat, usePage, Pagination, type Ds, type Peran, type Rider } from './lib'
 
@@ -9,13 +9,15 @@ const PERAN: Record<Peran, { label: string; gaya: string; ket: string }> = {
   arcon: { label: 'Arcon', gaya: 'bg-primary-soft text-primary-soft-foreground', ket: 'Memantau beberapa DS (hanya lihat)' },
   captain: { label: 'Captain', gaya: 'bg-warning-soft text-warning', ket: 'Mengelola satu DS' },
   recruiter: { label: 'Recruiter', gaya: 'bg-success-soft text-success', ket: 'Merekrut rider baru untuk semua DS' },
+  klien: { label: 'Klien', gaya: 'bg-primary-soft text-primary', ket: 'Akun login klien: hanya melihat data kliennya sendiri' },
   rider: { label: 'Rider', gaya: 'bg-muted text-foreground/80', ket: 'Masuk dengan Kode MTR' },
 }
-const URUT: Peran[] = ['super_admin', 'arcon', 'captain', 'recruiter', 'rider']
+const URUT: Peran[] = ['super_admin', 'arcon', 'captain', 'recruiter', 'klien', 'rider']
 
 export function Pengguna() {
   const rs = useRows<Rider>(() => sb.from('riders').select('*').order('nama').limit(1000), [])
   const dsl = useRows<Ds>(() => sb.from('ds').select('*').order('nama'), [])
+  const kl = useRows<{ id: string; nama: string }>(() => sb.from('klien').select('id,nama'), [])
   const [f, setF] = useState<'semua' | 'perlu' | Peran>('semua')
   const [q, setQ] = useState('')
   const jml = (p: Peran) => rs.rows.filter((r) => r.peran === p).length
@@ -41,7 +43,7 @@ export function Pengguna() {
     const ke = r.status === 'aktif' ? 'nonaktif' : 'aktif'
     const nonaktif = ke === 'nonaktif'
     const yakin = await konfirmasi(
-      nonaktif ? `${r.nama} (${PERAN[r.peran].label}) tidak akan dihitung sebagai anggota aktif. Data dan riwayatnya tetap tersimpan.` : `${r.nama} akan aktif kembali.`,
+      nonaktif ? (r.peran === 'klien' ? `${r.nama} (${r.email}) tidak akan bisa masuk dan melihat data lagi. Akunnya tetap tersimpan dan bisa diaktifkan kembali.` : `${r.nama} (${PERAN[r.peran].label}) tidak akan dihitung sebagai anggota aktif. Data dan riwayatnya tetap tersimpan.`) : `${r.nama} akan aktif kembali.`,
       { judul: nonaktif ? `Nonaktifkan ${r.nama}?` : `Aktifkan ${r.nama}?`, ya: nonaktif ? 'Nonaktifkan' : 'Aktifkan', bahaya: nonaktif },
     )
     if (yakin && (await ok(sb.from('riders').update({ status: ke }).eq('id', r.id)))) {
@@ -87,11 +89,12 @@ export function Pengguna() {
       <Err msg={rs.err || dsl.err} />
       {berhenti && <DialogBerhenti rider={berhenti} tutup={() => setBerhenti(null)} selesai={() => { setBerhenti(null); rs.reload() }} />}
       {hapus && <DialogHapusArcon arcon={hapus} tutup={() => setHapus(null)} selesai={() => { setHapus(null); rs.reload(); dsl.reload() }} />}
-      <div className="mb-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="mb-4 grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
         <Stat icon={ShieldCheck} label="Super-admin" value={jml('super_admin')} />
         <Stat icon={Network} label="Arcon" value={jml('arcon')} />
         <Stat icon={UserCog} label="Captain" value={jml('captain')} />
         <Stat icon={UserPlus} label="Recruiter" value={jml('recruiter')} />
+        <Stat icon={Handshake} label="Klien" value={jml('klien')} />
         <Stat icon={Users} label="Rider" value={jml('rider')} tone="zinc" />
       </div>
 
@@ -134,7 +137,8 @@ export function Pengguna() {
                     <td><span className={`badge ${PERAN[r.peran].gaya}`} title={PERAN[r.peran].ket}>{PERAN[r.peran].label}</span></td>
                     <td className={r.email ? 'text-muted-foreground' : 'font-mono text-xs text-muted-foreground'}>{r.email ?? r.kode_mtr ?? '—'}</td>
                     <td>
-                      {r.peran === 'super_admin' || r.peran === 'recruiter' ? <span className="text-muted-foreground">{r.peran === 'recruiter' ? 'Rekrutmen (semua DS)' : 'Semua DS'}</span>
+                      {r.peran === 'klien' ? <span className="badge bg-muted text-foreground/80">Klien: {kl.rows.find((k) => k.id === r.klien_id)?.nama ?? '—'}</span>
+                        : r.peran === 'super_admin' || r.peran === 'recruiter' ? <span className="text-muted-foreground">{r.peran === 'recruiter' ? 'Rekrutmen (semua DS)' : 'Semua DS'}</span>
                         : ds.length ? <div className="flex flex-wrap gap-1">{ds.map((n) => <span key={n} className="badge bg-muted text-foreground/80">{n}</span>)}</div>
                         : <span className="text-muted-foreground">Belum memegang DS</span>}
                     </td>

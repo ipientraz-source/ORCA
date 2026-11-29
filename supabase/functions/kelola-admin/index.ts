@@ -25,9 +25,9 @@ Deno.serve(async (req) => {
     return json({ error: 'Email dan password (min 8 karakter) wajib' }, 400)
   const e = email.trim().toLowerCase()
 
-  // Hanya email yang sudah terdaftar sebagai Captain / Super-admin yang boleh dibuatkan akun
+  // Hanya email yang sudah terdaftar sebagai orang beremail (Captain, Arcon, Recruiter, Super-admin, atau klien) yang boleh dibuatkan akun; rider masuk dengan Kode MTR
   const { data: target } = await admin.from('riders').select('peran').eq('email', e).maybeSingle()
-  if (!target || target.peran === 'rider') return json({ error: 'Email belum terdaftar sebagai Captain/Super-admin' }, 400)
+  if (!target || target.peran === 'rider') return json({ error: 'Email belum terdaftar sebagai Captain, Arcon, Recruiter, Super-admin, atau klien. Tambahkan orangnya dulu.' }, 400)
 
   const { error } = await admin.auth.admin.createUser({ email: e, password, email_confirm: true })
   if (!error) return json({ ok: true, created: true })
