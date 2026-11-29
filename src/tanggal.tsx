@@ -24,7 +24,7 @@ function useKalenderHud() {
     },
     () => {
       const h = document.documentElement
-      return h.dataset.gaya === 'cyber' || (h.dataset.gaya === undefined && h.hasAttribute('data-sketsa'))
+      return h.dataset.gaya === 'glass' || h.dataset.gaya === 'neumorphism' || (h.dataset.gaya === undefined && h.hasAttribute('data-sketsa'))
     },
     () => false,
   )

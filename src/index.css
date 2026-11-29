@@ -357,386 +357,11 @@ table thead th :is(div, span) { color: inherit; }
 .tab-on, .tab-on:hover { color: var(--primary-foreground); }
 .dark table thead th .text-primary { color: #0c0c0f; }
 
-/* ════════════════════════════════════════════════════════════════
-   GAYA CYBERPUNK — aktif bila <html data-gaya="cyber"> (tombol Neo / Cyber). Terinspirasi dashboard kaca modern:
-   bar menu kapsul di atas, kartu kaca membulat, tombol dan input berbentuk pil, judul besar; warna neon (cyan, magenta, violet)
-   di atas biru-hitam. Tidak bergantung pada mode terang/gelap. Lembar cetak (.cetak) tetap terang.
-   Untuk menghapus gaya ini, hapus blok ini dan tombolnya di lib.tsx.
-   ════════════════════════════════════════════════════════════════ */
-:root[data-gaya="cyber"] {
-  color-scheme: dark;
-  --background: #070a1a;
-  --foreground: #eef1ff;
-  --card: #10162f;
-  --muted: #1a2145;
-  --muted-foreground: #a3afd9;
-  --border: rgb(130 150 255 / 0.22);
-  --input: rgb(130 150 255 / 0.4);
-  --edge: transparent;
-  --edge-primary: transparent;
-  --ring: #22e8ff;
-  --primary: #ff4fd8;
-  --primary-hover: #ff73e2;
-  --primary-active: #e02fb8;
-  --primary-foreground: #0c0c0f;
-  --primary-soft: #3a1031;
-  --primary-soft-foreground: #ffb3ee;
-  --danger: #ff7a7a; --danger-soft: #3b1414;
-  --warning: #fff200; --warning-soft: #3a3505;
-  --success: #a6ff3d; --success-soft: #1c3308;
-  --kuning: #ffdd00;
-  --sidebar: #05070f;
-  --sidebar-foreground: #c9d6f5;
-  --card-radius: 1.5rem;
-  --control-radius: 9999px;
-}
-:root[data-gaya="cyber"] body {
-  background-image: radial-gradient(60rem 30rem at 85% -10%, rgb(255 79 216 / 0.24), transparent), radial-gradient(50rem 30rem at -10% 110%, rgb(34 232 255 / 0.16), transparent);
-  background-attachment: fixed;
-}
-:root[data-gaya="cyber"] :is(.rounded-xl, .rounded-2xl) { border-radius: 1.25rem; }
-:root[data-gaya="cyber"] .rounded-lg { border-radius: 1rem; }
-:root[data-gaya="cyber"] .rounded-md { border-radius: 0.75rem; }
-:root[data-gaya="cyber"] .text-primary { color: #ff9cec; }
-:root[data-gaya="cyber"] .cetak .text-primary { color: var(--primary); }
-:root[data-gaya="cyber"] ::selection { background: #ff4fd8; color: #0c0c0f; }
-
-/* kartu kaca */
-:root[data-gaya="cyber"] :is(.card, .stat) { border: 1px solid var(--border); border-radius: 1.5rem; background: linear-gradient(145deg, rgb(26 33 72 / 0.75), rgb(16 22 47 / 0.9)); backdrop-filter: blur(10px); box-shadow: 0 12px 40px -14px rgb(0 0 0 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.06); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+1) { background: radial-gradient(circle at 0% 0%, rgb(255 79 216 / 0.38), transparent 60%), linear-gradient(145deg, #3a1038, #10162f); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+2) { background: radial-gradient(circle at 0% 0%, rgb(34 232 255 / 0.3), transparent 60%), linear-gradient(145deg, #123049, #10162f); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+3) { background: radial-gradient(circle at 0% 0%, rgb(198 255 26 / 0.3), transparent 60%), linear-gradient(145deg, #2a3410, #10162f); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+4) { background: radial-gradient(circle at 0% 0%, rgb(255 242 0 / 0.3), transparent 60%), linear-gradient(145deg, #38340a, #10162f); }
-:root[data-gaya="cyber"] .stat .text-muted-foreground, :root[data-gaya="cyber"] .stat span { color: var(--foreground); }
-:root[data-gaya="cyber"] .stat b { text-shadow: 0 0 14px currentColor; }
-:root[data-gaya="cyber"] .stat:hover { transform: translateY(-2px); border-color: rgb(34 232 255 / 0.55); box-shadow: 0 0 34px -6px rgb(34 232 255 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.08); }
-
-/* tombol, isian, lencana, tab: pil */
-:root[data-gaya="cyber"] .btn { border: 0; border-radius: 9999px; color: #0c0c0f; background: linear-gradient(135deg, #ff4fd8, #ff9a3c); box-shadow: 0 8px 24px -8px rgb(255 79 216 / 0.9); }
-:root[data-gaya="cyber"] .btn:hover:not(:disabled) { transform: none; filter: brightness(1.15); box-shadow: 0 8px 30px -6px rgb(255 79 216 / 1); }
-:root[data-gaya="cyber"] .btn2 { border: 1px solid var(--border); border-radius: 9999px; background: rgb(255 255 255 / 0.06); box-shadow: none; }
-:root[data-gaya="cyber"] .btn2:hover:not(:disabled) { transform: none; background: rgb(255 255 255 / 0.12); border-color: rgb(34 232 255 / 0.6); box-shadow: none; }
-:root[data-gaya="cyber"] :is(.btn, .btn2):active:not(:disabled) { transform: scale(0.97); }
-:root[data-gaya="cyber"] .inp { background: rgb(255 255 255 / 0.05); border: 1px solid var(--input); border-radius: 1.25rem; }
-:root[data-gaya="cyber"] .inp:focus { border-color: #22e8ff; box-shadow: 0 0 0 3px rgb(34 232 255 / 0.22); }
-:root[data-gaya="cyber"] .badge { border: 1px solid var(--border); border-radius: 9999px; font-weight: 700; }
-:root[data-gaya="cyber"] .tab { border-radius: 9999px; font-weight: 600; }
-:root[data-gaya="cyber"] .tab:hover { border-color: var(--border); background: rgb(255 255 255 / 0.08); }
-:root[data-gaya="cyber"] .tab-on, :root[data-gaya="cyber"] .tab-on:hover { color: #0c0c0f; border-color: transparent; background: linear-gradient(135deg, #ff4fd8, #ff9a3c); box-shadow: 0 0 22px -4px rgb(255 79 216 / 0.8); }
-
-/* tabel: kepala halus, garis tipis */
-:root[data-gaya="cyber"] table thead th, :root[data-gaya="cyber"] .tbl th { background: rgb(255 255 255 / 0.05); color: #cdd5ff; border-bottom: 1px solid var(--border); font-weight: 700; letter-spacing: 0.06em; }
-:root[data-gaya="cyber"] table thead th .text-primary { color: #ffc4f2; }
-:root[data-gaya="cyber"] table thead th .bg-primary { color: #0c0c0f; background: linear-gradient(135deg, #ff4fd8, #ff9a3c); box-shadow: 0 0 16px rgb(255 79 216 / 0.8); }
-:root[data-gaya="cyber"] .tbl td, :root[data-gaya="cyber"] table tbody td { border-bottom: 1px solid var(--border); }
-:root[data-gaya="cyber"] .tbl tbody tr:hover { background: rgb(255 79 216 / 0.12); }
-:root[data-gaya="cyber"] .cetak table thead th { background: var(--kuning); color: #0c0c0f; }
-:root[data-gaya="cyber"] .cetak :is(.tbl td, table tbody td) { border-bottom: 2px solid var(--border); }
-
-/* tata letak (layar lebar): sidebar kiri jadi bar menu kapsul di atas */
-@media (min-width: 768px) {
-  :root[data-gaya="cyber"] .app-shell { flex-direction: column; }
-  :root[data-gaya="cyber"] .app-shell > aside { width: auto; height: auto; flex-direction: row; align-items: center; gap: 16px; padding: 14px 24px; position: sticky; top: 0; z-index: 30; background: rgb(7 10 26 / 0.72); backdrop-filter: blur(14px); border: 0; box-shadow: none; overflow: visible; }
-  :root[data-gaya="cyber"] .app-shell > aside > div:nth-child(1) { margin: 0; flex-shrink: 0; }
-  :root[data-gaya="cyber"] .app-shell > aside > div:nth-child(2) { display: none; }
-  :root[data-gaya="cyber"] .app-shell > aside > nav { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 4px; flex: 1; overflow: visible; background: #05070f; border: 1px solid var(--border); border-radius: 1.75rem; padding: 6px; box-shadow: 0 0 36px -10px rgb(255 79 216 / 0.55); }
-  :root[data-gaya="cyber"] .app-shell > aside > nav > * { margin: 0; width: auto; white-space: nowrap; }
-  :root[data-gaya="cyber"] .nav { border: 0; border-radius: 9999px; padding: 0.45rem 0.95rem; text-transform: none; letter-spacing: 0; font-size: 0.8125rem; font-weight: 600; color: #cfd6f5; }
-  :root[data-gaya="cyber"] .nav svg { display: none; }
-  :root[data-gaya="cyber"] .nav:hover { background: rgb(255 255 255 / 0.09); color: #fff; }
-  :root[data-gaya="cyber"] .nav-on, :root[data-gaya="cyber"] .nav-on:hover { background: linear-gradient(135deg, #ff4fd8, #ff9a3c); color: #0c0c0f; box-shadow: 0 0 24px -2px rgb(255 79 216 / 0.85); text-shadow: none; font-weight: 700; }
-  :root[data-gaya="cyber"] .app-shell > aside > div:last-child { margin: 0; flex-shrink: 0; width: 14rem; background: rgb(255 255 255 / 0.06); border: 1px solid var(--border); border-radius: 9999px; box-shadow: none; }
-  :root[data-gaya="cyber"] .sidebar-bg .ring-1 { background: rgb(255 255 255 / 0.06); border: 1px solid var(--border); border-radius: 9999px; }
-  :root[data-gaya="cyber"] .app-shell header { position: static; background: transparent; border: 0; backdrop-filter: none; padding: 8px 24px 4px; }
-}
-/* judul halaman besar, tombol kembali bulat */
-:root[data-gaya="cyber"] header h2 { font-size: 1.5rem; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.04em; }
-:root[data-gaya="cyber"] header > div:first-child { background: rgb(255 255 255 / 0.07); color: #e6e9ff; border: 1px solid var(--border); border-radius: 9999px; width: 2.75rem; height: 2.75rem; }
-:root[data-gaya="cyber"] header > span.font-mono { background: rgb(255 255 255 / 0.06); color: #cdd5ff; border: 1px solid var(--border); border-radius: 9999px; font-weight: 600; }
-
-/* grafik dan bar: gradien neon, ujung membulat, garis bantu tipis */
-:root[data-gaya="cyber"] [role="img"] { background-image: repeating-linear-gradient(0deg, rgb(130 150 255 / 0.14) 0 1px, transparent 1px 25%); }
-:root[data-gaya="cyber"] [role="img"] .font-mono { font-size: 11px; font-weight: 600; color: #cdd5ff; }
-:root[data-gaya="cyber"] [role="img"] [class*="border-b-0"] { border: 0; border-radius: 0.6rem 0.6rem 0 0; }
-:root[data-gaya="cyber"] [role="img"] .bg-success { background: linear-gradient(180deg, #d4ff3d, #6fd01f); box-shadow: 0 0 20px -2px rgb(198 255 26 / 0.55); }
-:root[data-gaya="cyber"] [role="img"] .bg-warning { background: linear-gradient(180deg, #fff200, #ffb800); box-shadow: 0 0 20px -2px rgb(255 242 0 / 0.5); }
-:root[data-gaya="cyber"] [role="img"] .bg-danger { background: linear-gradient(180deg, #ff8a8a, #ff2d55); box-shadow: 0 0 20px -2px rgb(255 80 80 / 0.5); }
-:root[data-gaya="cyber"] [role="img"] .bg-border { background: rgb(130 150 255 / 0.35); }
-:root[data-gaya="cyber"] .h-full.bg-primary { background: linear-gradient(90deg, #00f0ff, #c6ff1a); box-shadow: 0 0 14px rgb(198 255 26 / 0.5); }
-:root[data-gaya="cyber"] .h-full.bg-success { background: linear-gradient(90deg, #00f0ff, #a6ff3d); box-shadow: 0 0 14px rgb(166 255 61 / 0.5); }
-:root[data-gaya="cyber"] .h-full.bg-warning { background: linear-gradient(90deg, #ffd666, #ff9d2e); }
-:root[data-gaya="cyber"] .h-full.bg-danger { background: linear-gradient(90deg, #ff8a8a, #ff2d55); box-shadow: 0 0 14px rgb(255 80 80 / 0.5); }
-:root[data-gaya="cyber"] .h-full.bg-primary\/60 { background: linear-gradient(90deg, rgb(34 232 255 / 0.55), rgb(198 255 26 / 0.55)); }
-
-/* teks putih di atas warna terang stabilo tidak terbaca: jadi hitam */
-:root[data-gaya="cyber"] :is(.bg-primary, .bg-warning, .bg-danger, .bg-success).text-white { color: #0c0c0f; }
-
-/* jenis huruf: judul Orbitron, isi Chakra Petch, angka dan kode Share Tech Mono (dimuat di index.html) */
-:root[data-gaya="cyber"] body { font-family: 'Chakra Petch', 'Plus Jakarta Sans', system-ui, sans-serif; }
-:root[data-gaya="cyber"] :is(h1, h2, h3, .font-brand) { font-family: 'Orbitron', 'Chakra Petch', system-ui, sans-serif; }
-:root[data-gaya="cyber"] :is(.font-mono, .stat b, .lbl) { font-family: 'Share Tech Mono', 'DM Mono', ui-monospace, monospace; }
-:root[data-gaya="cyber"] .stat b { letter-spacing: 0.02em; }
-:root[data-gaya="cyber"] :is(.btn, .btn2, .tab, .nav, .badge) { letter-spacing: 0.03em; }
-
-/* diagram kehadiran: bar progres per tingkat (hijau-cyan, kuning, merah) dan bar bertumpuk berwarna stabilo */
-:root[data-gaya="cyber"] .h-full.bg-primary\/60 { background: linear-gradient(90deg, #fff200, #ff9a3c); box-shadow: 0 0 14px rgb(255 242 0 / 0.5); }
-:root[data-gaya="cyber"] .h-2\.5.overflow-hidden { height: 0.75rem; box-shadow: inset 0 0 0 1px var(--border); }
-:root[data-gaya="cyber"] .h-4.overflow-hidden { height: 1.25rem; gap: 3px; box-shadow: 0 0 18px -2px rgb(0 240 255 / 0.35); }
-:root[data-gaya="cyber"] :is(.h-4.overflow-hidden > div, .size-2\.5.rounded-full).bg-foreground { background: #c6ff1a; }
-:root[data-gaya="cyber"] :is(.h-4.overflow-hidden > div, .size-2\.5.rounded-full).bg-danger { background: #ff5f7a; }
-:root[data-gaya="cyber"] :is(.h-4.overflow-hidden > div, .size-2\.5.rounded-full).bg-muted-foreground\/60 { background: #00f0ff; }
-:root[data-gaya="cyber"] :is(.h-4.overflow-hidden > div, .size-2\.5.rounded-full).bg-muted-foreground\/40 { background: #6f8bff; }
-:root[data-gaya="cyber"] :is(.h-4.overflow-hidden > div, .size-2\.5.rounded-full).bg-primary\/40 { background: #ff9a3c; }
-:root[data-gaya="cyber"] :is(.h-4.overflow-hidden > div, .size-2\.5.rounded-full).bg-primary { background: #ff4fd8; }
-:root[data-gaya="cyber"] .size-2\.5.rounded-full { box-shadow: 0 0 8px currentColor; }
-:root[data-gaya="cyber"] [role="img"] .opacity-60 { opacity: 0.8; }
-
-/* ── kaca cair (liquid glass): permukaan tembus pandang yang mengaburkan latar neon, dengan kilau di tepi dan kilap diagonal ── */
-:root[data-gaya="cyber"] {
-  --card: rgb(22 28 64 / 0.6);
-  --muted: rgb(255 255 255 / 0.08);
-}
-:root[data-gaya="cyber"] body {
-  background-color: #070a1a;
-  background-image:
-    radial-gradient(40rem 30rem at 12% 8%, rgb(255 79 216 / 0.5), transparent 62%),
-    radial-gradient(46rem 32rem at 92% 14%, rgb(0 240 255 / 0.38), transparent 62%),
-    radial-gradient(50rem 36rem at 72% 96%, rgb(198 255 26 / 0.24), transparent 62%),
-    radial-gradient(42rem 30rem at 4% 92%, rgb(143 61 240 / 0.45), transparent 62%);
-  background-attachment: fixed;
-}
-:root[data-gaya="cyber"] .bg-card { backdrop-filter: blur(22px) saturate(1.7); }
-:root[data-gaya="cyber"] :is(.card, .stat) {
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.13), rgb(255 255 255 / 0.04));
-  backdrop-filter: blur(22px) saturate(1.7);
-  border: 1px solid rgb(255 255 255 / 0.2);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.08), inset 0 0 34px rgb(255 255 255 / 0.05), 0 22px 50px -22px rgb(0 0 0 / 0.75);
-  position: relative;
-}
-:root[data-gaya="cyber"] :is(.card, .stat)::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(115deg, rgb(255 255 255 / 0.16), transparent 38%); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+1) { background: linear-gradient(135deg, rgb(255 79 216 / 0.36), rgb(255 255 255 / 0.05)); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+2) { background: linear-gradient(135deg, rgb(0 240 255 / 0.3), rgb(255 255 255 / 0.05)); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+3) { background: linear-gradient(135deg, rgb(198 255 26 / 0.28), rgb(255 255 255 / 0.05)); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+4) { background: linear-gradient(135deg, rgb(255 242 0 / 0.28), rgb(255 255 255 / 0.05)); }
-:root[data-gaya="cyber"] .stat:hover { border-color: rgb(255 255 255 / 0.5); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7), 0 0 40px -8px rgb(0 240 255 / 0.55), 0 22px 50px -22px rgb(0 0 0 / 0.75); }
-:root[data-gaya="cyber"] .btn { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.65), inset 0 -2px 6px rgb(0 0 0 / 0.15), 0 10px 28px -8px rgb(255 79 216 / 0.8); }
-:root[data-gaya="cyber"] .btn2 { background: rgb(255 255 255 / 0.09); backdrop-filter: blur(14px) saturate(1.6); border: 1px solid rgb(255 255 255 / 0.22); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4); }
-:root[data-gaya="cyber"] .inp { background: rgb(255 255 255 / 0.07); backdrop-filter: blur(12px); border-color: rgb(255 255 255 / 0.25); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15); }
-:root[data-gaya="cyber"] .badge, :root[data-gaya="cyber"] header > span.font-mono { border-color: rgb(255 255 255 / 0.22); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3); }
-:root[data-gaya="cyber"] .tab-on, :root[data-gaya="cyber"] .tab-on:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 0 24px -4px rgb(255 79 216 / 0.8); }
-@media (min-width: 768px) {
-  :root[data-gaya="cyber"] .app-shell > aside { background: rgb(7 10 26 / 0.35); backdrop-filter: blur(24px) saturate(1.8); }
-  :root[data-gaya="cyber"] .app-shell > aside > nav { background: rgb(255 255 255 / 0.07); backdrop-filter: blur(26px) saturate(1.8); border: 1px solid rgb(255 255 255 / 0.22); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -1px 0 rgb(255 255 255 / 0.06), 0 18px 44px -14px rgb(255 79 216 / 0.5); }
-  :root[data-gaya="cyber"] .nav-on, :root[data-gaya="cyber"] .nav-on:hover { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.65), 0 0 24px -2px rgb(255 79 216 / 0.85); }
-  :root[data-gaya="cyber"] .app-shell > aside > div:last-child { background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.22); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35); }
-}
-:root[data-gaya="cyber"] table thead th, :root[data-gaya="cyber"] .tbl th { background: rgb(255 255 255 / 0.08); border-bottom-color: rgb(255 255 255 / 0.2); }
-:root[data-gaya="cyber"] .cetak { backdrop-filter: none; }
-:root[data-gaya="cyber"] .cetak :is(.bg-card, .card, .stat) { backdrop-filter: none; }
-
-/* ── jernih: tanpa bayangan huruf, kartu hampir solid, cahaya dikurangi (kaca terlalu tembus membuat mata lelah) ── */
-:root[data-gaya="cyber"] * { text-shadow: none !important; }
-:root[data-gaya="cyber"] { --card: rgb(16 22 50 / 0.96); --muted: rgb(255 255 255 / 0.07); }
-:root[data-gaya="cyber"] body {
-  background-image:
-    radial-gradient(40rem 30rem at 12% 8%, rgb(255 79 216 / 0.2), transparent 62%),
-    radial-gradient(46rem 32rem at 92% 14%, rgb(0 240 255 / 0.14), transparent 62%),
-    radial-gradient(50rem 36rem at 72% 96%, rgb(198 255 26 / 0.08), transparent 62%);
-}
-:root[data-gaya="cyber"] .bg-card, :root[data-gaya="cyber"] .btn2, :root[data-gaya="cyber"] .inp { backdrop-filter: none; }
-:root[data-gaya="cyber"] :is(.card, .stat) { background: linear-gradient(135deg, #1e2658, #121836); backdrop-filter: none; border: 1px solid rgb(130 150 255 / 0.32); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 12px 28px -16px rgb(0 0 0 / 0.8); }
-:root[data-gaya="cyber"] :is(.card, .stat)::before { content: none; }
-:root[data-gaya="cyber"] .stat:nth-child(4n+1) { background: linear-gradient(135deg, rgb(255 79 216 / 0.24), transparent 75%), linear-gradient(135deg, #1e2658, #121836); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+2) { background: linear-gradient(135deg, rgb(0 240 255 / 0.2), transparent 75%), linear-gradient(135deg, #1e2658, #121836); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+3) { background: linear-gradient(135deg, rgb(198 255 26 / 0.18), transparent 75%), linear-gradient(135deg, #1e2658, #121836); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+4) { background: linear-gradient(135deg, rgb(255 242 0 / 0.18), transparent 75%), linear-gradient(135deg, #1e2658, #121836); }
-:root[data-gaya="cyber"] .stat:hover { border-color: #00f0ff; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 12px 28px -16px rgb(0 0 0 / 0.8); }
-:root[data-gaya="cyber"] .btn { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 6px 14px -8px rgb(255 79 216 / 0.6); }
-:root[data-gaya="cyber"] .btn:hover:not(:disabled) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 6px 14px -8px rgb(255 79 216 / 0.6); }
-:root[data-gaya="cyber"] .btn2 { background: rgb(255 255 255 / 0.08); box-shadow: none; }
-:root[data-gaya="cyber"] .inp { background: rgb(255 255 255 / 0.06); box-shadow: none; }
-:root[data-gaya="cyber"] .tab-on, :root[data-gaya="cyber"] .tab-on:hover { box-shadow: none; }
-:root[data-gaya="cyber"] .badge, :root[data-gaya="cyber"] header > span.font-mono { box-shadow: none; }
-@media (min-width: 768px) {
-  :root[data-gaya="cyber"] .app-shell > aside { background: rgb(7 10 26 / 0.92); backdrop-filter: none; }
-  :root[data-gaya="cyber"] .app-shell > aside > nav { background: #0a0e24; backdrop-filter: none; border: 1px solid rgb(130 150 255 / 0.35); box-shadow: none; }
-  :root[data-gaya="cyber"] .nav-on, :root[data-gaya="cyber"] .nav-on:hover { box-shadow: none; }
-  :root[data-gaya="cyber"] .app-shell > aside > div:last-child { background: rgb(255 255 255 / 0.06); box-shadow: none; }
-}
-:root[data-gaya="cyber"] [role="img"] :is(.bg-success, .bg-warning, .bg-danger) { box-shadow: none; }
-:root[data-gaya="cyber"] .h-full:is(.bg-primary, .bg-success, .bg-warning, .bg-danger, .bg-primary\/60) { box-shadow: none; }
-:root[data-gaya="cyber"] :is(.h-4.overflow-hidden, .size-2\.5.rounded-full) { box-shadow: none; }
-:root[data-gaya="cyber"] table thead th .bg-primary { box-shadow: none; }
-
 /* ── animasi 3D: sistem terasa hidup. Semuanya hanya transform/opacity (ringan), dan mati bila pengguna memilih "kurangi gerakan" ── */
 @media (prefers-reduced-motion: no-preference) {
-  /* lantai grid 3D bergerak pelan ke arah pengguna */
-  :root[data-gaya="cyber"] body::before {
-    content: ''; position: fixed; left: -50%; right: -50%; bottom: 0; height: 60vh; z-index: -1; pointer-events: none;
-    background-image: linear-gradient(rgb(0 240 255 / 0.2) 1px, transparent 1px), linear-gradient(90deg, rgb(0 240 255 / 0.2) 1px, transparent 1px);
-    background-size: 64px 64px;
-    transform: perspective(520px) rotateX(64deg); transform-origin: 50% 100%;
-    -webkit-mask-image: linear-gradient(to top, #000 0%, transparent 80%); mask-image: linear-gradient(to top, #000 0%, transparent 80%);
-    animation: lantai 5s linear infinite;
-  }
-  @keyframes lantai { to { background-position: 0 64px; } }
-
-  /* halaman dan kartu masuk dengan putaran 3D bertahap */
-  :root[data-gaya="cyber"] .rise { animation: naik3d 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; transform-origin: 50% 0; }
-  @keyframes naik3d { from { opacity: 0; transform: perspective(1100px) rotateX(-9deg) translateY(26px); } }
-  :root[data-gaya="cyber"] .stat { animation: masuk3d 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
-  :root[data-gaya="cyber"] .stat:nth-child(2) { animation-delay: 0.08s; }
-  :root[data-gaya="cyber"] .stat:nth-child(3) { animation-delay: 0.16s; }
-  :root[data-gaya="cyber"] .stat:nth-child(4) { animation-delay: 0.24s; }
-  :root[data-gaya="cyber"] .stat:nth-child(5) { animation-delay: 0.32s; }
-  :root[data-gaya="cyber"] .stat:nth-child(6) { animation-delay: 0.4s; }
-  @keyframes masuk3d { from { opacity: 0; transform: perspective(700px) rotateY(-24deg) translateZ(-60px); } }
-
-  /* kartu miring mengikuti kursor (diatur lib.tsx lewat --rx dan --ry) */
-  :root[data-gaya="cyber"] :is(.stat, .card)[data-tilt], :root[data-gaya="cyber"] :is(.stat, .card)[data-tilt]:hover { transform: perspective(900px) translateY(-3px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.08s linear; }
-
-  /* grafik tumbuh dari bawah, bar progres terisi dari kiri */
-  :root[data-gaya="cyber"] [role="img"] [class*="border-b-0"] { transform-origin: bottom; animation: tumbuh 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
   @keyframes tumbuh { from { transform: scaleY(0); } }
-  :root[data-gaya="cyber"] .h-full:is(.bg-primary, .bg-success, .bg-warning, .bg-danger, .bg-primary\/60) { transform-origin: left; animation: isi 1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
   @keyframes isi { from { transform: scaleX(0); } }
-
-  /* tombol terangkat saat disentuh; menu aktif berkilau pelan; titik "live" berdenyut */
-  :root[data-gaya="cyber"] .btn:hover:not(:disabled), :root[data-gaya="cyber"] .btn2:hover:not(:disabled) { transform: perspective(500px) translateY(-2px) rotateX(8deg); }
-  :root[data-gaya="cyber"] :is(.btn, .btn2):active:not(:disabled) { transform: perspective(500px) translateY(1px) rotateX(-4deg); }
-  :root[data-gaya="cyber"] .nav-on, :root[data-gaya="cyber"] .nav-on:hover { background: linear-gradient(110deg, #ff4fd8, #ff9a3c, #ff4fd8); background-size: 220% 100%; animation: kilau 5s linear infinite; }
   @keyframes kilau { to { background-position: -220% 0; } }
-  :root[data-gaya="cyber"] header > span.font-mono::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: #a6ff3d; animation: denyut 1.8s ease-out infinite; }
-  @keyframes denyut { 0% { box-shadow: 0 0 0 0 rgb(166 255 61 / 0.7); } 80%, 100% { box-shadow: 0 0 0 9px rgb(166 255 61 / 0); } }
-}
-
-/* ════════════════════════════════════════════════════════════════
-   CYBER TERANG — gaya Cyber saat tombol tema di mode terang (tanpa kelas .dark). Latar putih kebiruan, kartu putih bersih,
-   warna stabilo sebagai aksen, bar menu atas tetap gelap. Mode gelap memakai blok Cyber di atas.
-   ════════════════════════════════════════════════════════════════ */
-:root[data-gaya="cyber"]:not(.dark) {
-  color-scheme: light;
-  --background: #eef1ff;
-  --foreground: #0b1026;
-  --card: #ffffff;
-  --muted: rgb(11 16 38 / 0.06);
-  --muted-foreground: #4a5380;
-  --border: rgb(60 70 140 / 0.22);
-  --input: rgb(60 70 140 / 0.42);
-  --primary-soft: #ffe0f7;
-  --primary-soft-foreground: #a0127f;
-  --danger: #c21f4a; --danger-soft: #ffe0e8;
-  --warning: #8a5a00; --warning-soft: #fff3a8;
-  --success: #2d6a00; --success-soft: #e3ffa8;
-
-  & body {
-    background-color: #eef1ff;
-    background-image:
-      radial-gradient(40rem 30rem at 12% 8%, rgb(255 79 216 / 0.2), transparent 62%),
-      radial-gradient(46rem 32rem at 92% 14%, rgb(0 200 255 / 0.2), transparent 62%),
-      radial-gradient(50rem 36rem at 72% 96%, rgb(198 255 26 / 0.18), transparent 62%);
-  }
-  & .text-primary { color: #b0108d; }
-  & :is(.card, .stat) { background: linear-gradient(135deg, #ffffff, #f4f6ff); border-color: rgb(60 70 140 / 0.2); box-shadow: inset 0 1px 0 #fff, 0 12px 28px -16px rgb(40 50 120 / 0.4); }
-  & .stat:nth-child(4n+1) { background: linear-gradient(135deg, rgb(255 79 216 / 0.24), #fff 72%); }
-  & .stat:nth-child(4n+2) { background: linear-gradient(135deg, rgb(0 200 255 / 0.22), #fff 72%); }
-  & .stat:nth-child(4n+3) { background: linear-gradient(135deg, rgb(198 255 26 / 0.34), #fff 72%); }
-  & .stat:nth-child(4n+4) { background: linear-gradient(135deg, rgb(255 230 0 / 0.32), #fff 72%); }
-  & .stat:hover { border-color: #00b4e6; box-shadow: inset 0 1px 0 #fff, 0 12px 28px -16px rgb(40 50 120 / 0.4); }
-  & .stat .text-muted-foreground, & .stat span { color: #1b2250; }
-  & .btn2 { background: #fff; border-color: rgb(60 70 140 / 0.3); color: var(--foreground); }
-  & .btn2:hover:not(:disabled) { background: #f4f6ff; border-color: #00b4e6; }
-  & .inp { background: #fff; border-color: rgb(60 70 140 / 0.38); }
-  & .tab:hover { background: rgb(11 16 38 / 0.06); }
-  & .badge { border-color: rgb(60 70 140 / 0.25); }
-  & table thead th, & .tbl th { background: #e6eaff; color: #1b2250; border-bottom-color: rgb(60 70 140 / 0.25); }
-  & table thead th .text-primary { color: #b0108d; }
-  & .tbl tbody tr:hover { background: rgb(255 79 216 / 0.1); }
-  & [role="img"] { background-image: repeating-linear-gradient(0deg, rgb(60 70 140 / 0.14) 0 1px, transparent 1px 25%); }
-  & [role="img"] .font-mono { color: #1b2250; }
-  & header > div:first-child { background: rgb(11 16 38 / 0.06); color: var(--foreground); }
-  & header > span.font-mono { background: #fff; color: #1b2250; border-color: rgb(60 70 140 / 0.25); }
-  &::before { content: none; }
-  & body::before { background-image: linear-gradient(rgb(0 150 220 / 0.22) 1px, transparent 1px), linear-gradient(90deg, rgb(0 150 220 / 0.22) 1px, transparent 1px); }
-  @media (min-width: 768px) {
-    & .app-shell > aside { background: #0a0e24; }
-    & .app-shell > aside > nav { background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.2); }
-    & .app-shell > aside > div:last-child { background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.2); }
-  }
-}
-:root[data-gaya="cyber"]:not(.dark) .bg-warning.text-white { background: #ffdd00; color: #0c0c0f; }
-
-/* ── palet tambahan: ungu tua (permukaan) dan biru-cyan (garis, aksen). Pink, lime, kuning stabilo tetap jadi aksen utama ── */
-:root[data-gaya="cyber"] {
-  --background: #0d0720;
-  --foreground: #f1edff;
-  --card: rgb(26 15 61 / 0.96);
-  --muted-foreground: #b9aeea;
-  --border: rgb(110 130 255 / 0.34);
-  --input: rgb(0 200 255 / 0.5);
-  --ring: #00d4ff;
-  --sidebar: #0a0518;
-  --primary-soft: #2b1259;
-}
-:root[data-gaya="cyber"] body {
-  background-color: #0d0720;
-  background-image:
-    radial-gradient(40rem 30rem at 10% 8%, rgb(124 58 237 / 0.4), transparent 62%),
-    radial-gradient(46rem 32rem at 92% 14%, rgb(0 200 255 / 0.2), transparent 62%),
-    radial-gradient(50rem 36rem at 72% 96%, rgb(255 79 216 / 0.12), transparent 62%);
-}
-:root[data-gaya="cyber"] :is(.card, .stat) { background: linear-gradient(135deg, #261458, #150b36); border-color: rgb(130 120 255 / 0.4); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+1) { background: linear-gradient(135deg, rgb(139 92 246 / 0.42), transparent 75%), linear-gradient(135deg, #261458, #150b36); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+2) { background: linear-gradient(135deg, rgb(0 200 255 / 0.3), transparent 75%), linear-gradient(135deg, #261458, #150b36); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+3) { background: linear-gradient(135deg, rgb(255 79 216 / 0.24), transparent 75%), linear-gradient(135deg, #261458, #150b36); }
-:root[data-gaya="cyber"] .stat:nth-child(4n+4) { background: linear-gradient(135deg, rgb(255 242 0 / 0.16), transparent 75%), linear-gradient(135deg, #261458, #150b36); }
-:root[data-gaya="cyber"] .stat:hover { border-color: #00d4ff; }
-:root[data-gaya="cyber"] table thead th, :root[data-gaya="cyber"] .tbl th { background: rgb(139 92 246 / 0.22); color: #8be9ff; border-bottom-color: rgb(0 200 255 / 0.45); }
-:root[data-gaya="cyber"] [role="img"] { background-image: repeating-linear-gradient(0deg, rgb(120 130 255 / 0.2) 0 1px, transparent 1px 25%); }
-:root[data-gaya="cyber"] header > span.font-mono { color: #8be9ff; border-color: rgb(0 200 255 / 0.5); }
-:root[data-gaya="cyber"] header > div:first-child { border-color: rgb(139 92 246 / 0.6); }
-:root[data-gaya="cyber"] .tbl tbody tr:hover { background: rgb(139 92 246 / 0.2); }
-@media (min-width: 768px) {
-  :root[data-gaya="cyber"] .app-shell > aside { background: rgb(10 5 24 / 0.94); border-bottom: 1px solid rgb(139 92 246 / 0.5); }
-  :root[data-gaya="cyber"] .app-shell > aside > nav { background: #0b0620; border-color: rgb(139 92 246 / 0.6); }
-  :root[data-gaya="cyber"] .app-shell > aside > div:last-child { border-color: rgb(0 200 255 / 0.45); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  :root[data-gaya="cyber"] body::before { background-image: linear-gradient(rgb(0 200 255 / 0.24) 1px, transparent 1px), linear-gradient(90deg, rgb(0 200 255 / 0.24) 1px, transparent 1px); }
-}
-
-/* varian terang: lavender dan biru-cyan pucat */
-:root[data-gaya="cyber"]:not(.dark) {
-  --background: #f1edff;
-  --foreground: #0d0720;
-  --card: #ffffff;
-  --muted-foreground: #52468a;
-  --border: rgb(100 70 200 / 0.24);
-  --input: rgb(100 70 200 / 0.44);
-  --primary-soft: #f0dcff;
-  & body {
-    background-color: #f1edff;
-    background-image:
-      radial-gradient(40rem 30rem at 10% 8%, rgb(139 92 246 / 0.26), transparent 62%),
-      radial-gradient(46rem 32rem at 92% 14%, rgb(0 200 255 / 0.28), transparent 62%),
-      radial-gradient(50rem 36rem at 72% 96%, rgb(255 79 216 / 0.12), transparent 62%);
-  }
-  & :is(.card, .stat) { background: linear-gradient(135deg, #ffffff, #f6f2ff); border-color: rgb(100 70 200 / 0.24); }
-  & .stat:nth-child(4n+1) { background: linear-gradient(135deg, rgb(139 92 246 / 0.28), #fff 72%); }
-  & .stat:nth-child(4n+2) { background: linear-gradient(135deg, rgb(0 200 255 / 0.28), #fff 72%); }
-  & .stat:nth-child(4n+3) { background: linear-gradient(135deg, rgb(255 79 216 / 0.2), #fff 72%); }
-  & .stat:nth-child(4n+4) { background: linear-gradient(135deg, rgb(255 230 0 / 0.3), #fff 72%); }
-  & .stat:hover { border-color: #00a8d6; }
-  & table thead th, & .tbl th { background: #e8e0ff; color: #2a1b6b; border-bottom-color: rgb(100 70 200 / 0.3); }
-  & [role="img"] { background-image: repeating-linear-gradient(0deg, rgb(100 70 200 / 0.16) 0 1px, transparent 1px 25%); }
-  & header > span.font-mono { background: #fff; color: #2a1b6b; border-color: rgb(100 70 200 / 0.3); }
-  & header > div:first-child { border-color: rgb(100 70 200 / 0.3); }
-  & .tbl tbody tr:hover { background: rgb(139 92 246 / 0.1); }
-  @media (min-width: 768px) {
-    & .app-shell > aside { background: #160a36; }
-    & .app-shell > aside > nav { background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.2); }
-    & .app-shell > aside > div:last-child { border-color: rgb(255 255 255 / 0.2); }
-  }
 }
 
 /* Batang grafik yang laporannya belum lengkap: garis diagonal (bukan memudar, supaya warna tetap cerah di semua tema) */
@@ -748,8 +373,6 @@ table thead th :is(div, span) { color: inherit; }
 /* ---- HP (di bawah md): lebih padat dan rapi, berlaku di gaya Neo maupun Cyber ---- */
 /* Label kartu angka dulu mewarisi tinggi baris induk (24px) sehingga renggang; jadikan blok dengan baris rapat. */
 .stat span { display: block; line-height: 1.3; }
-/* Halaman Rider di Cyber: kartu kaca tidak menumpuk ke bar atas yang gelap (di Neo tumpang tindih itu disengaja) */
-:root[data-gaya="cyber"] .\-mt-4 { margin-top: 0.875rem; }
 @media (max-width: 767px) {
   .stat b { white-space: nowrap; }
   .stat > div:first-child { width: 2.25rem; height: 2.25rem; border-radius: 0.75rem; }
@@ -765,237 +388,19 @@ table thead th :is(div, span) { color: inherit; }
   main .flex-wrap > .tab { flex: 1 1 auto; text-align: center; }
 }
 
-/* ════════════════════════════════════════════════════════════════
-   CYBERPUNK SEJATI (lapisan terakhir, menimpa gaya kaca/pil di atas): sudut tajam bukan membulat, bingkai siku ala HUD di
-   sudut kartu, kartu angka dengan batang neon di kiri, tombol bersudut potong, isian bergaya terminal, garis bahaya kuning-hitam
-   di bar atas, label "//" pada judul, dan garis pemindai tipis. Semuanya tajam: tanpa blur dan tanpa bayangan neon.
-   ════════════════════════════════════════════════════════════════ */
-:root[data-gaya="cyber"] { --cy: #22e8ff; --mg: #ff4fd8; --bl: 14px; --brk: 2px; --potong: 10px; }
-:root[data-gaya="cyber"]:not(.dark) { --cy: #0a8fa8; --mg: #d11c9b; }
-
-/* bentuk: semua sudut tajam */
-:root[data-gaya="cyber"] :is(.rounded-xl, .rounded-2xl, .rounded-lg, .rounded-md, .inp, .badge, .tab, .btn2, .nav) { border-radius: 0; }
-
-/* kartu dan kartu angka: bingkai siku cyan (kiri-atas) dan magenta (kanan-bawah) */
-:root[data-gaya="cyber"] :is(.card, .stat) {
-  border-radius: 0; border: 1px solid var(--border); box-shadow: none; backdrop-filter: none;
-  background:
-    linear-gradient(var(--cy), var(--cy)) top left / var(--bl) var(--brk) no-repeat,
-    linear-gradient(var(--cy), var(--cy)) top left / var(--brk) var(--bl) no-repeat,
-    linear-gradient(var(--mg), var(--mg)) bottom right / var(--bl) var(--brk) no-repeat,
-    linear-gradient(var(--mg), var(--mg)) bottom right / var(--brk) var(--bl) no-repeat,
-    var(--card);
-}
-:root[data-gaya="cyber"] :is(.card, .stat)::before { content: none; }
-:root[data-gaya="cyber"] .stat:nth-child(4n+1) { --neon: #ff4fd8; }
-:root[data-gaya="cyber"] .stat:nth-child(4n+2) { --neon: #22e8ff; }
-:root[data-gaya="cyber"] .stat:nth-child(4n+3) { --neon: #a6ff3d; }
-:root[data-gaya="cyber"] .stat:nth-child(4n+4) { --neon: #fff200; }
-:root[data-gaya="cyber"] .stat:is(:nth-child(4n+1), :nth-child(4n+2), :nth-child(4n+3), :nth-child(4n+4)) {
-  background:
-    linear-gradient(var(--neon), var(--neon)) left / 4px 100% no-repeat,
-    linear-gradient(var(--cy), var(--cy)) top left / var(--bl) var(--brk) no-repeat,
-    linear-gradient(var(--mg), var(--mg)) bottom right / var(--bl) var(--brk) no-repeat,
-    linear-gradient(var(--mg), var(--mg)) bottom right / var(--brk) var(--bl) no-repeat,
-    linear-gradient(90deg, color-mix(in srgb, var(--neon) 16%, var(--card)), var(--card) 70%);
-  padding-left: 1.25rem;
-}
-:root[data-gaya="cyber"] .stat b { text-shadow: none; }
-:root[data-gaya="cyber"] .stat:hover { transform: none; border-color: var(--cy); box-shadow: none; }
-
-/* tombol: utama bersudut potong (miring di kiri-bawah dan kanan-atas), kedua bergaris tajam */
-:root[data-gaya="cyber"] .btn { border-radius: 0; box-shadow: none; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; clip-path: polygon(0 0, calc(100% - var(--potong)) 0, 100% var(--potong), 100% 100%, var(--potong) 100%, 0 calc(100% - var(--potong))); }
-:root[data-gaya="cyber"] .btn:hover:not(:disabled) { box-shadow: none; filter: brightness(1.12); }
-:root[data-gaya="cyber"] .btn2 { border: 1px solid color-mix(in srgb, var(--cy) 55%, transparent); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; background: color-mix(in srgb, var(--cy) 6%, transparent); }
-:root[data-gaya="cyber"] .btn2:hover:not(:disabled) { border-color: var(--cy); background: color-mix(in srgb, var(--cy) 14%, transparent); }
-
-/* isian bergaya terminal: garis bawah cyan tebal */
-:root[data-gaya="cyber"] .inp { border-radius: 0; background: color-mix(in srgb, var(--cy) 5%, transparent); border: 1px solid var(--input); border-bottom: 2px solid var(--cy); }
-:root[data-gaya="cyber"] .inp:focus { border-color: var(--cy); box-shadow: 0 0 0 1px var(--cy); }
-
-/* lencana dan tab */
-:root[data-gaya="cyber"] .badge { border-radius: 0; text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.6875rem; font-weight: 700; }
-:root[data-gaya="cyber"] .tab { text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.75rem; }
-:root[data-gaya="cyber"] .tab-on, :root[data-gaya="cyber"] .tab-on:hover { box-shadow: none; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
-
-/* tabel: kepala bergaris cyan */
-:root[data-gaya="cyber"] table thead th, :root[data-gaya="cyber"] .tbl th { background: color-mix(in srgb, var(--cy) 9%, transparent); border-bottom: 2px solid var(--cy); }
-:root[data-gaya="cyber"] .cetak table thead th { border-bottom: 3px solid var(--border); }
-
-/* judul halaman: awalan "//" dan ikon persegi */
-:root[data-gaya="cyber"] header h2::before { content: '// '; color: var(--cy); }
-:root[data-gaya="cyber"] header > div:first-child, :root[data-gaya="cyber"] header > span.font-mono { border-radius: 0; }
-:root[data-gaya="cyber"] .lbl::before { content: '▸ '; color: var(--cy); }
-
-/* bar menu atas (layar lebar): sudut potong, garis bahaya kuning-hitam di tepi bawah */
-@media (min-width: 768px) {
-  :root[data-gaya="cyber"] .app-shell > aside { border-radius: 0; }
-  :root[data-gaya="cyber"] .app-shell > aside::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: repeating-linear-gradient(135deg, #fff200 0 8px, #05070f 8px 16px); pointer-events: none; }
-  :root[data-gaya="cyber"] .app-shell > aside > nav { border-radius: 0; border: 1px solid color-mix(in srgb, var(--cy) 45%, transparent); clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
-  :root[data-gaya="cyber"] .nav-on, :root[data-gaya="cyber"] .nav-on:hover { box-shadow: none; clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); }
-  :root[data-gaya="cyber"] .app-shell > aside > div:last-child, :root[data-gaya="cyber"] .sidebar-bg .ring-1 { border-radius: 0; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
-}
-
-/* batang grafik: tajam */
-:root[data-gaya="cyber"] [role="img"] [class*="border-b-0"] { border-radius: 0; box-shadow: none; }
-:root[data-gaya="cyber"] :is(.h-full.bg-primary, .h-full.bg-success, .h-full.bg-warning, .h-full.bg-danger) { box-shadow: none; }
-
-/* garis pemindai sangat tipis (hanya mode gelap, di atas semua tanpa mengganggu klik) */
-:root[data-gaya="cyber"].dark body::after { content: ''; position: fixed; inset: 0; z-index: 60; pointer-events: none; background: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.1) 0 1px, transparent 1px 3px); }
-
-/* Cyber terang: aturan latar kartu di blok terang lebih spesifik, jadi bingkai siku dan batang neon diulang di sini */
-:root[data-gaya="cyber"]:not(.dark) :is(.card, .stat) {
-  border-radius: 0; border: 1px solid rgb(40 50 140 / 0.28); box-shadow: none;
-  background:
-    linear-gradient(var(--cy), var(--cy)) top left / var(--bl) var(--brk) no-repeat,
-    linear-gradient(var(--cy), var(--cy)) top left / var(--brk) var(--bl) no-repeat,
-    linear-gradient(var(--mg), var(--mg)) bottom right / var(--bl) var(--brk) no-repeat,
-    linear-gradient(var(--mg), var(--mg)) bottom right / var(--brk) var(--bl) no-repeat,
-    #fff;
-}
-:root[data-gaya="cyber"]:not(.dark) .stat:is(:nth-child(4n+1), :nth-child(4n+2), :nth-child(4n+3), :nth-child(4n+4)) {
-  background:
-    linear-gradient(var(--neon), var(--neon)) left / 4px 100% no-repeat,
-    linear-gradient(var(--cy), var(--cy)) top left / var(--bl) var(--brk) no-repeat,
-    linear-gradient(var(--mg), var(--mg)) bottom right / var(--bl) var(--brk) no-repeat,
-    linear-gradient(var(--mg), var(--mg)) bottom right / var(--brk) var(--bl) no-repeat,
-    linear-gradient(90deg, color-mix(in srgb, var(--neon) 22%, #fff), #fff 70%);
-  padding-left: 1.25rem;
-}
-:root[data-gaya="cyber"]:not(.dark) .stat:hover { box-shadow: none; border-color: var(--cy); }
-
-/* ── Cyber: unsur dari referensi kit HUD (bar bersegmen, chevron, strip bahaya, viewfinder) ── */
-/* label huruf kapital pakai Rajdhani yang padat dan teknis */
-:root[data-gaya="cyber"] :is(.btn, .btn2, .tab, .nav, .badge, table thead th, .tbl th) { font-family: 'Rajdhani', 'Chakra Petch', system-ui, sans-serif; }
-:root[data-gaya="cyber"] :is(.btn, .btn2, .tab) { font-size: 0.9rem; font-weight: 700; }
-:root[data-gaya="cyber"] :is(.tbl th, table thead th) { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.1em; }
-
-/* bar progres bersegmen seperti loading bar HUD */
-:root[data-gaya="cyber"] :is(.h-2\.5, .h-4).overflow-hidden { border-radius: 0; -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 11px); mask-image: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 11px); }
-:root[data-gaya="cyber"] :is(.h-2\.5, .h-4).overflow-hidden :is(div, .rounded-full) { border-radius: 0; }
-
-/* menu aktif diberi chevron »; kotak peringatan diberi strip bahaya di kiri */
-@media (min-width: 768px) {
-  :root[data-gaya="cyber"] .nav-on::before { content: '»'; display: inline-block; margin-right: 0.35em; font-weight: 700; }
-}
-:root[data-gaya="cyber"] .bg-danger-soft.border { border-radius: 0; padding-left: 1.5rem; background: repeating-linear-gradient(135deg, #fff200 0 6px, #05070f 6px 12px) left / 8px 100% no-repeat, var(--danger-soft); }
-
-/* bingkai viewfinder di empat sudut layar (tipis, tidak menghalangi klik) */
-:root[data-gaya="cyber"]::after {
-  content: ''; position: fixed; inset: 6px; z-index: 61; pointer-events: none; opacity: 0.7;
-  background:
-    linear-gradient(var(--cy), var(--cy)) top left / 20px 2px no-repeat, linear-gradient(var(--cy), var(--cy)) top left / 2px 20px no-repeat,
-    linear-gradient(var(--cy), var(--cy)) top right / 20px 2px no-repeat, linear-gradient(var(--cy), var(--cy)) top right / 2px 20px no-repeat,
-    linear-gradient(var(--mg), var(--mg)) bottom left / 20px 2px no-repeat, linear-gradient(var(--mg), var(--mg)) bottom left / 2px 20px no-repeat,
-    linear-gradient(var(--mg), var(--mg)) bottom right / 20px 2px no-repeat, linear-gradient(var(--mg), var(--mg)) bottom right / 2px 20px no-repeat;
-}
-
-/* ── Cyber: simbol dari pack "shapes & lookups" dan label stiker (tanda bidik, bintang empat sudut, chevron, garis bahaya, matriks titik) ──
-   Simbol memakai mask SVG, jadi warnanya mengikuti --cy / --mg dan tetap tajam di terang maupun gelap. */
-:root[data-gaya="cyber"] {
-  --m-bidik: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='2'%3E%3Ccircle cx='12' cy='12' r='6'/%3E%3Cpath d='M12 1v7M12 16v7M1 12h7M16 12h7'/%3E%3C/g%3E%3C/svg%3E");
-  --m-bintang: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 0C13 8 16 11 24 12C16 13 13 16 12 24C11 16 8 13 0 12C8 11 11 8 12 0Z'/%3E%3C/svg%3E");
-}
-/* judul kartu diawali tanda bidik */
-:root[data-gaya="cyber"] :is(.card > b:first-child, .card > div:first-child > b:first-child)::before {
-  content: ''; display: inline-block; width: 0.85em; height: 0.85em; margin-right: 0.5em; vertical-align: -0.1em; background: var(--cy);
-  -webkit-mask: var(--m-bidik) center / contain no-repeat; mask: var(--m-bidik) center / contain no-repeat;
-}
-/* judul halaman diakhiri deret chevron seperti label stiker; ikon halaman diberi bintang kecil di sudutnya */
-:root[data-gaya="cyber"] header h2::after { content: '»»»'; margin-left: 0.6rem; font-size: 0.65em; letter-spacing: 0.08em; color: var(--mg); }
-:root[data-gaya="cyber"] header > div:first-child { position: relative; overflow: visible; }
-:root[data-gaya="cyber"] header > div:first-child::after {
-  content: ''; position: absolute; top: -7px; right: -7px; width: 14px; height: 14px; background: var(--mg);
-  -webkit-mask: var(--m-bintang) center / contain no-repeat; mask: var(--m-bintang) center / contain no-repeat;
-}
-/* chip tanggal: label ber-strip bahaya di ujung kanan */
-:root[data-gaya="cyber"] header > span.font-mono::after { content: ''; display: inline-block; width: 14px; height: 0.9em; margin-left: 0.6rem; vertical-align: middle; background: repeating-linear-gradient(135deg, currentColor 0 3px, transparent 3px 6px); }
-/* kartu angka: matriks titik di pojok kanan atas */
-:root[data-gaya="cyber"] .stat { position: relative; }
-:root[data-gaya="cyber"] .stat::after { content: ''; position: absolute; top: 8px; right: 10px; width: 30px; height: 16px; pointer-events: none; opacity: 0.55; background: radial-gradient(circle, var(--neon, var(--cy)) 1.3px, transparent 1.7px) 0 0 / 6px 6px; }
-/* tombol utama berakhiran chevron; status di tabel diawali kotak kecil */
-:root[data-gaya="cyber"] .btn:not(:disabled)::after { content: '»'; margin-left: 0.35em; font-weight: 700; }
-:root[data-gaya="cyber"] :is(.tbl, table) .badge::before { content: ''; display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.45em; vertical-align: 0.05em; background: currentColor; }
-
 /* ── Cyber: cincin persen, kartu bertakik, dan label stiker di kaki halaman (dari pack stiker dan HUD) ── */
 .cincin { display: none; }
-:root[data-gaya="cyber"] .cincin {
-  display: block; position: absolute; top: 50%; right: 12px; width: 52px; height: 52px; transform: translateY(-50%); pointer-events: none;
-  background: conic-gradient(var(--cy) calc(var(--p, 0) * 1%), color-mix(in srgb, var(--cy) 16%, transparent) 0);
-  -webkit-mask: radial-gradient(circle, transparent 20px, #000 21px, #000 25px, transparent 26px), repeating-conic-gradient(#000 0 9deg, transparent 9deg 12deg);
-  -webkit-mask-composite: source-in; mask: radial-gradient(circle, transparent 20px, #000 21px, #000 25px, transparent 26px), repeating-conic-gradient(#000 0 9deg, transparent 9deg 12deg); mask-composite: intersect;
-}
-/* kartu besar: sudut kanan-atas dan kiri-bawah dipotong miring, garis diagonalnya digambar sendiri (kartu berisi menu mengambang tidak dipotong) */
-@media (min-width: 768px) {
-  :root[data-gaya="cyber"] .card:not(:has(.absolute)) { position: relative; clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px)); }
-  :root[data-gaya="cyber"] .card:not(:has(.absolute))::after {
-    content: ''; position: absolute; top: 0; right: 0; width: 17px; height: 17px; pointer-events: none;
-    background: linear-gradient(45deg, transparent calc(50% - 1px), var(--cy) calc(50% - 1px), var(--cy) calc(50% + 1px), transparent calc(50% + 1px));
-    box-shadow: none;
-  }
-  :root[data-gaya="cyber"] .card:not(:has(.absolute))::before {
-    content: ''; position: absolute; bottom: 0; left: 0; width: 17px; height: 17px; pointer-events: none; background: none;
-    background: linear-gradient(45deg, transparent calc(50% - 1px), var(--mg) calc(50% - 1px), var(--mg) calc(50% + 1px), transparent calc(50% + 1px));
-  }
-}
-/* kaki halaman: papan catur, teks ESTD, dan barcode, seperti label stiker */
-:root[data-gaya="cyber"] main::after {
-  content: 'ESTD 2026  //  DASH ORCA  //  ORBIT & CADENCE  //  V2'; display: block; margin-top: 2.5rem; padding: 0.55rem 8.5rem 0.55rem 3.25rem;
-  font: 700 0.75rem/1.2 'Rajdhani', 'Chakra Petch', sans-serif; letter-spacing: 0.18em; color: var(--cy); border-top: 1px solid color-mix(in srgb, var(--cy) 40%, transparent);
-  background:
-    conic-gradient(var(--cy) 25%, transparent 0 50%, var(--cy) 0 75%, transparent 0) 0 0.6rem / 12px 12px no-repeat,
-    repeating-linear-gradient(90deg, var(--mg) 0 2px, transparent 2px 5px, var(--mg) 5px 6px, transparent 6px 9px, var(--mg) 9px 12px, transparent 12px 14px) right 0 center / 120px 20px no-repeat;
-  background-size: 24px 12px, 120px 20px;
-}
 
 /* ════════ Cyber: simbol tambahan dan animasi (animasi hanya bila perangkat tidak meminta gerakan dikurangi) ════════ */
 @property --bl { syntax: '<length>'; inherits: true; initial-value: 14px; }
 @property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
-:root[data-gaya="cyber"] {
-  --m-segitiga: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2L23 21H1Z M11 9h2v6h-2Z M11 16.5h2v2h-2Z'/%3E%3C/svg%3E");
-}
-/* penggaris tik di atas isi halaman (seperti alat ukur di pack HUD) */
-:root[data-gaya="cyber"] main::before {
-  content: ''; display: block; height: 9px; margin-bottom: 0.9rem; opacity: 0.55;
-  background:
-    repeating-linear-gradient(90deg, var(--cy) 0 1px, transparent 1px 10px) left bottom / 100% 4px no-repeat,
-    repeating-linear-gradient(90deg, var(--cy) 0 1px, transparent 1px 50px) left bottom / 100% 9px no-repeat;
-}
-/* segitiga peringatan di judul kotak peringatan */
-:root[data-gaya="cyber"] .bg-danger-soft.border > b:first-child::before {
-  content: ''; display: inline-block; width: 1.1em; height: 1.1em; margin-right: 0.5em; vertical-align: -0.18em; background: #fff200;
-  -webkit-mask: var(--m-segitiga) center / contain no-repeat; mask: var(--m-segitiga) center / contain no-repeat;
-}
-/* indikator "hidup" di chip tanggal: equalizer tiga batang */
-:root[data-gaya="cyber"] header > span.font-mono::before {
-  width: 13px; height: 10px; margin-right: 8px; border-radius: 0; animation: none;
-  background: linear-gradient(#a6ff3d, #a6ff3d) 0 100% / 3px 40% no-repeat, linear-gradient(#a6ff3d, #a6ff3d) 5px 100% / 3px 90% no-repeat, linear-gradient(#a6ff3d, #a6ff3d) 10px 100% / 3px 60% no-repeat;
-}
-/* barcode di kaki halaman: tambah satu lapis (sinar laser) di paling atas */
-:root[data-gaya="cyber"] main::after {
-  background:
-    linear-gradient(90deg, transparent, #fff, transparent) right 106px center / 14px 20px no-repeat,
-    conic-gradient(var(--cy) 25%, transparent 0 50%, var(--cy) 0 75%, transparent 0) 0 0.6rem / 24px 12px no-repeat,
-    repeating-linear-gradient(90deg, var(--mg) 0 2px, transparent 2px 5px, var(--mg) 5px 6px, transparent 6px 9px, var(--mg) 9px 12px, transparent 12px 14px) right 0 center / 120px 20px no-repeat;
-}
 
 @media (prefers-reduced-motion: no-preference) {
-  /* bingkai siku melebar seperti membidik saat kartu disentuh */
-  :root[data-gaya="cyber"] :is(.card, .stat) { transition: --bl 0.25s ease-out, border-color 0.2s; }
-  :root[data-gaya="cyber"] :is(.card, .stat):hover { --bl: 30px; }
   /* strip bahaya di bar atas berjalan */
-  @keyframes jalan-bahaya { to { background-position: 22.627px 0; } }
   @media (min-width: 768px) {
-    :root[data-gaya="cyber"] .app-shell > aside::after { background-size: 22.627px 4px; animation: jalan-bahaya 1.4s linear infinite; }
     @keyframes geser { to { transform: translateX(3px); } }
-    :root[data-gaya="cyber"] .nav-on::before { animation: geser 0.8s ease-in-out infinite alternate; }
   }
   /* kilau berjalan pada deret chevron di judul */
-  @keyframes kilau-chevron { from { background-position: 200% 0; } to { background-position: -100% 0; } }
-  :root[data-gaya="cyber"] header h2::after {
-    background: linear-gradient(90deg, var(--mg) 35%, #fff 50%, var(--mg) 65%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text;
-    -webkit-text-fill-color: transparent; color: transparent; animation: kilau-chevron 2.4s linear infinite;
-  }
   /* judul halaman: sekali "glitch" cepat saat muncul dan saat disentuh (pemisahan warna tajam, tanpa blur) */
   @keyframes glitch {
     0% { transform: none; filter: none; }
@@ -1004,110 +409,30 @@ table thead th :is(div, span) { color: inherit; }
     45% { transform: translate(-1px, 0); filter: drop-shadow(1px 0 0 var(--mg)) drop-shadow(-1px 0 0 var(--cy)); }
     60%, 100% { transform: none; filter: none; }
   }
-  :root[data-gaya="cyber"] header h2 { animation: glitch 0.6s steps(1) 1; }
-  :root[data-gaya="cyber"] header h2:hover { animation: glitch 0.6s steps(1) 1; }
   /* equalizer bergerak */
   @keyframes eq {
     0% { background-size: 3px 35%, 3px 95%, 3px 55%; }
     50% { background-size: 3px 100%, 3px 40%, 3px 85%; }
     100% { background-size: 3px 55%, 3px 70%, 3px 30%; }
   }
-  :root[data-gaya="cyber"] header > span.font-mono::before { animation: eq 1s steps(5, jump-none) infinite alternate; }
   /* bintang di ikon halaman berkerlip */
-  @keyframes kerlip { 0%, 100% { transform: scale(1) rotate(0); } 50% { transform: scale(0.55) rotate(45deg); } }
-  :root[data-gaya="cyber"] header > div:first-child::after { animation: kerlip 2.6s ease-in-out infinite; }
   /* matriks titik di kartu angka berkedip bergantian */
   @keyframes titik { 0%, 100% { opacity: 0.22; } 50% { opacity: 0.8; } }
-  :root[data-gaya="cyber"] .stat::after { animation: titik 2.8s steps(3, jump-none) infinite; }
-  :root[data-gaya="cyber"] .stat:nth-child(2)::after { animation-delay: 0.45s; }
-  :root[data-gaya="cyber"] .stat:nth-child(3)::after { animation-delay: 0.9s; }
-  :root[data-gaya="cyber"] .stat:nth-child(4)::after { animation-delay: 1.35s; }
   /* cincin persen terisi dari kosong saat dimuat */
-  @keyframes isi-cincin { from { --p: 0; } }
-  :root[data-gaya="cyber"] .cincin { animation: isi-cincin 1.4s ease-out both; }
   /* sinar laser menyapu barcode */
   @keyframes laser { from { background-position: right 106px center, 0 0.6rem, right 0 center; } to { background-position: right 0px center, 0 0.6rem, right 0 center; } }
-  :root[data-gaya="cyber"] main::after { animation: laser 2.2s linear infinite; }
   /* segitiga peringatan dan penanda bahaya berkedip pelan */
   @keyframes kedip { 50% { opacity: 0.25; } }
-  :root[data-gaya="cyber"] .bg-danger-soft.border > b:first-child::before { animation: kedip 1.4s steps(2, jump-none) infinite; }
-  :root[data-gaya="cyber"] :is(.tbl, table) .badge.text-danger::before { animation: kedip 1.6s steps(2, jump-none) infinite; }
   /* garis pemindai menyapu layar sesekali (mode gelap) */
   @keyframes sapu { from { transform: translateY(-6px); } to { transform: translateY(100vh); } }
-  :root[data-gaya="cyber"].dark::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 62; pointer-events: none; opacity: 0.28; background: linear-gradient(90deg, transparent, var(--cy), transparent); animation: sapu 9s linear infinite; }
 }
-
-/* ════════ Cyber: halaman Rider dan halaman login ════════ */
-:root[data-gaya="cyber"] {
-  --m-globe: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cg fill='none' stroke='black' stroke-width='0.9'%3E%3Ccircle cx='12' cy='12' r='10.5'/%3E%3Cellipse cx='12' cy='12' rx='4.5' ry='10.5'/%3E%3Cpath d='M1.5 12h21M3.5 7h17M3.5 17h17M12 1.5v21'/%3E%3C/g%3E%3C/svg%3E");
-}
-
-/* --- Rider: bar atas dengan strip bahaya, kartu jadwal bertepi neon menurut shift, penanda HARI INI --- */
-:root[data-gaya="cyber"] .rider-bar { position: relative; padding-bottom: 2.25rem; }
-:root[data-gaya="cyber"] .rider-bar::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; pointer-events: none; background: repeating-linear-gradient(135deg, #fff200 0 8px, #05070f 8px 16px); }
-:root[data-gaya="cyber"] .rider-bar .font-display::before { content: '// '; color: var(--cy); }
-:root[data-gaya="cyber"] .rider-isi { margin-top: 0.875rem; }
-:root[data-gaya="cyber"] .rider-isi::after { content: 'DASH ORCA  //  RIDER  //  V2'; letter-spacing: 0.12em; padding-right: 8rem; }
-:root[data-gaya="cyber"] li.card[data-shift="pagi"] { --neon: #fff200; }
-:root[data-gaya="cyber"] li.card[data-shift="siang"] { --neon: #ff4fd8; }
-:root[data-gaya="cyber"] li.card[data-shift="off"] { --neon: #22e8ff; }
-:root[data-gaya="cyber"] li.card[data-shift] {
-  background:
-    linear-gradient(var(--neon), var(--neon)) left / 4px 100% no-repeat,
-    linear-gradient(var(--cy), var(--cy)) top left / var(--bl) var(--brk) no-repeat,
-    linear-gradient(var(--mg), var(--mg)) bottom right / var(--bl) var(--brk) no-repeat,
-    linear-gradient(var(--mg), var(--mg)) bottom right / var(--brk) var(--bl) no-repeat,
-    linear-gradient(90deg, color-mix(in srgb, var(--neon) 14%, var(--card)), var(--card) 65%);
-  padding-left: 1.25rem;
-}
-:root[data-gaya="cyber"] li.card .size-12 { border-radius: 0; border: 1px solid var(--neon, var(--cy)); background: color-mix(in srgb, var(--neon, var(--cy)) 14%, transparent); color: var(--foreground); }
-:root[data-gaya="cyber"] li.card[data-hari-ini] { outline: 2px solid var(--cy); outline-offset: -2px; }
-:root[data-gaya="cyber"] li.card[data-hari-ini] .badge { background: var(--cy); color: #0c0c0f; border-color: var(--cy); }
-:root[data-gaya="cyber"] li.card .badge.bg-warning-soft { background: #fff200; color: #0c0c0f; border-color: transparent; }
-:root[data-gaya="cyber"] li.card .badge.bg-primary { background: #ff4fd8; color: #0c0c0f; }
-
-/* --- Login: panel kiri gelap dengan globe dan radar, form berbingkai siku --- */
-:root[data-gaya="cyber"] .login-kiri {
-  background:
-    repeating-linear-gradient(135deg, #fff200 0 8px, #05070f 8px 16px) right / 8px 100% no-repeat,
-    linear-gradient(rgb(34 232 255 / 0.07) 1px, transparent 1px) 0 0 / 28px 28px,
-    linear-gradient(90deg, rgb(34 232 255 / 0.07) 1px, transparent 1px) 0 0 / 28px 28px,
-    radial-gradient(50rem 30rem at 0% 0%, rgb(255 79 216 / 0.2), transparent),
-    #070a1a;
-}
-:root[data-gaya="cyber"] .login-kiri > .rounded-full { display: none; }
-:root[data-gaya="cyber"] .login-kiri > .relative { z-index: 1; }
-:root[data-gaya="cyber"] .login-kiri h2 { font-size: 2rem; text-transform: uppercase; letter-spacing: 0.03em; }
-:root[data-gaya="cyber"] .login-kiri h2::before { content: '// '; color: var(--cy); }
-:root[data-gaya="cyber"] .login-kiri li > span { border-radius: 0; background: transparent; border: 1px solid var(--cy); color: var(--cy); }
-:root[data-gaya="cyber"] .login-form {
-  padding: 1.75rem; border: 1px solid var(--border);
-  background:
-    linear-gradient(var(--cy), var(--cy)) top left / var(--bl) var(--brk) no-repeat, linear-gradient(var(--cy), var(--cy)) top left / var(--brk) var(--bl) no-repeat,
-    linear-gradient(var(--mg), var(--mg)) bottom right / var(--bl) var(--brk) no-repeat, linear-gradient(var(--mg), var(--mg)) bottom right / var(--brk) var(--bl) no-repeat,
-    var(--card);
-}
-:root[data-gaya="cyber"] .login-form h1 { font-size: 1.75rem; text-transform: uppercase; letter-spacing: 0.04em; }
-:root[data-gaya="cyber"] .login-form h1::before { content: '// '; color: var(--cy); }
-:root[data-gaya="cyber"] .login-form h1::after { content: '\258C'; margin-left: 0.2em; color: var(--mg); }
-:root[data-gaya="cyber"] .login-form .grid.rounded-lg { border-radius: 0; background: color-mix(in srgb, var(--cy) 6%, transparent); border: 1px solid var(--border); }
 
 @media (prefers-reduced-motion: no-preference) {
-  :root[data-gaya="cyber"] .rider-bar::after { background-size: 22.627px 4px; animation: jalan-bahaya 1.4s linear infinite; }
-  @keyframes masuk-rider { from { opacity: 0; transform: translateX(-14px); } }
-  :root[data-gaya="cyber"] li.card[data-shift] { animation: masuk-rider 0.45s ease-out backwards; animation-delay: calc(var(--i, 0) * 70ms); }
-  @keyframes batas-hari-ini { 50% { outline-color: var(--mg); } }
-  :root[data-gaya="cyber"] li.card[data-hari-ini] { animation: masuk-rider 0.45s ease-out backwards, batas-hari-ini 1.4s steps(2, jump-none) infinite; animation-delay: calc(var(--i, 0) * 70ms), 0s; }
   @keyframes kursor { 50% { opacity: 0; } }
-  :root[data-gaya="cyber"] .login-form h1::after { animation: kursor 1s steps(1) infinite; }
 }
 
 /* --- Login: inti HUD orbit (SVG) menggantikan globe --- */
 .hud-orbit { display: none; }
-:root[data-gaya="cyber"] .hud-orbit { display: block; position: absolute; right: -130px; bottom: -100px; width: 560px; height: 560px; z-index: 0; pointer-events: none; color: var(--cy); opacity: 0.8; }
-:root[data-gaya="cyber"] .hud-teks { font: 700 9px 'Share Tech Mono', ui-monospace, monospace; letter-spacing: 0.12em; opacity: 0.85; }
-:root[data-gaya="cyber"] .hud-simpul { fill: var(--mg); }
-:root[data-gaya="cyber"] .hud-nucleo { stroke: var(--mg); }
 @media (prefers-reduced-motion: no-preference) {
   @keyframes hud-putar { to { transform: rotate(360deg); } }
   .hud-orbit :is(.hud-dial, .hud-balik, .hud-radar, .hud-putar) { transform-origin: 200px 200px; }
@@ -1126,364 +451,26 @@ table thead th :is(div, span) { color: inherit; }
   .hud-orbit .hud-blip rect:nth-child(4) { animation-delay: 3.7s; }
 }
 
-/* ════════ Cyber terang: dipertegas (tinta navy, kisi teknis, neon pekat, kepala tabel gelap) ════════ */
-:root[data-gaya="cyber"]:not(.dark) { --ink: #141a4a; --brk: 3px; --bl: 20px; --cy: #0a93b0; --mg: #d11c9b; }
-:root[data-gaya="cyber"]:not(.dark) body {
-  background-image:
-    linear-gradient(rgb(20 60 200 / 0.09) 1px, transparent 1px), linear-gradient(90deg, rgb(20 60 200 / 0.09) 1px, transparent 1px),
-    linear-gradient(rgb(20 60 200 / 0.17) 1px, transparent 1px), linear-gradient(90deg, rgb(20 60 200 / 0.17) 1px, transparent 1px),
-    radial-gradient(60rem 30rem at 85% -10%, rgb(255 79 216 / 0.38), transparent), radial-gradient(50rem 30rem at -10% 110%, rgb(0 200 255 / 0.36), transparent);
-  background-size: 32px 32px, 32px 32px, 160px 160px, 160px 160px, auto, auto;
-  background-attachment: fixed;
-}
-/* kartu: garis tinta yang jelas */
-:root[data-gaya="cyber"]:not(.dark) :is(.card, .stat) { border: 1.5px solid rgb(20 26 74 / 0.6); }
-/* kartu angka: isi neon pekat (stabilo) dengan teks tinta */
-:root[data-gaya="cyber"]:not(.dark) .stat:is(:nth-child(4n+1), :nth-child(4n+2), :nth-child(4n+3), :nth-child(4n+4)) {
-  background:
-    linear-gradient(var(--ink), var(--ink)) left / 5px 100% no-repeat,
-    linear-gradient(var(--ink), var(--ink)) top left / var(--bl) var(--brk) no-repeat,
-    linear-gradient(var(--ink), var(--ink)) bottom right / var(--bl) var(--brk) no-repeat,
-    linear-gradient(var(--ink), var(--ink)) bottom right / var(--brk) var(--bl) no-repeat,
-    linear-gradient(95deg, color-mix(in srgb, var(--neon) 70%, #fff), color-mix(in srgb, var(--neon) 34%, #fff));
-}
-:root[data-gaya="cyber"]:not(.dark) .stat b, :root[data-gaya="cyber"]:not(.dark) .stat span { color: var(--ink); }
-:root[data-gaya="cyber"]:not(.dark) .stat::after { opacity: 0.55; background: radial-gradient(circle, var(--ink) 1.3px, transparent 1.7px) 0 0 / 6px 6px; }
-:root[data-gaya="cyber"]:not(.dark) .stat > div:first-child { background: rgb(255 255 255 / 0.55); color: var(--ink); border-radius: 0; }
-/* kepala tabel gelap bertinta cyan, seperti bar atas */
-:root[data-gaya="cyber"]:not(.dark) :is(table thead th, .tbl th) { background: var(--ink); color: #7ef0ff; border-bottom: 2px solid var(--mg); }
-:root[data-gaya="cyber"]:not(.dark) :is(table thead th, .tbl th) :is(div, span) { color: inherit; }
-:root[data-gaya="cyber"]:not(.dark) .cetak table thead th { background: var(--kuning); color: #0c0c0f; }
-:root[data-gaya="cyber"]:not(.dark) .tbl tbody tr:hover { background: rgb(209 28 155 / 0.1); }
-/* tombol dan isian: garis tinta */
-:root[data-gaya="cyber"]:not(.dark) .btn2 { background: #fff; color: var(--ink); border: 1.5px solid var(--ink); }
-:root[data-gaya="cyber"]:not(.dark) .btn2:hover:not(:disabled) { background: color-mix(in srgb, var(--cy) 22%, #fff); border-color: var(--ink); }
-:root[data-gaya="cyber"]:not(.dark) .inp { background: #fff; border: 1.5px solid rgb(20 26 74 / 0.55); border-bottom: 2.5px solid var(--cy); color: var(--ink); }
-:root[data-gaya="cyber"]:not(.dark) .badge { border-color: rgb(20 26 74 / 0.55); }
-:root[data-gaya="cyber"]:not(.dark) .tab { color: var(--ink); }
-:root[data-gaya="cyber"]:not(.dark) header h2 { color: var(--ink); }
-/* kartu bertakik di terang: garis diagonal bertinta */
-@media (min-width: 768px) {
-  :root[data-gaya="cyber"]:not(.dark) .card:not(:has(.absolute))::after { background: linear-gradient(45deg, transparent calc(50% - 1px), var(--ink) calc(50% - 1px), var(--ink) calc(50% + 1px), transparent calc(50% + 1px)); }
-}
-/* badge di Cyber terang: isi pekat bertinta navy, tidak lagi pastel */
-:root[data-gaya="cyber"]:not(.dark) .badge { border: 1.5px solid var(--ink); color: var(--ink); font-weight: 700; }
-:root[data-gaya="cyber"]:not(.dark) .badge.bg-primary-soft { background: #e5a3ff; }
-:root[data-gaya="cyber"]:not(.dark) .badge.bg-warning-soft { background: #fff200; }
-:root[data-gaya="cyber"]:not(.dark) .badge.bg-danger-soft { background: #ff93ad; }
-:root[data-gaya="cyber"]:not(.dark) .badge.bg-success-soft { background: #b6ff4d; }
-:root[data-gaya="cyber"]:not(.dark) .badge.bg-muted { background: #c9d2ff; }
-:root[data-gaya="cyber"]:not(.dark) .badge.bg-primary { background: #ff4fd8; color: var(--ink); }
-:root[data-gaya="cyber"]:not(.dark) .badge.bg-border { background: #aab4e8; }
-:root[data-gaya="cyber"]:not(.dark) .badge.text-danger, :root[data-gaya="cyber"]:not(.dark) .badge.text-warning, :root[data-gaya="cyber"]:not(.dark) .badge.text-success { color: var(--ink); }
-/* Cyber terang: teks keterangan abu-abu dipertegas jadi biru tinta (rasio kontras > 7:1 di atas putih) */
-:root[data-gaya="cyber"]:not(.dark) { --muted-foreground: #323c78; }
-:root[data-gaya="cyber"]:not(.dark) [class*="text-muted-foreground/"] { color: var(--muted-foreground); }
-/* perbaikan kontras Cyber terang: badge berlatar gelap tetap bertulisan putih; teks berwarna di kepala tabel navy dibuat terang */
-:root[data-gaya="cyber"]:not(.dark) .badge.bg-foreground { background: var(--ink); color: #fff; }
-:root[data-gaya="cyber"]:not(.dark) :is(table thead th, .tbl th) .text-primary { color: #ff9fe9; }
-
 /* ── Cyber: efek HUD saat "Susun otomatis" di halaman Jadwal ── */
 .susun-hud { display: none; }
-:root[data-gaya="cyber"] .susun-hud { display: flex; position: absolute; inset: 0; z-index: 20; align-items: center; justify-content: center; pointer-events: none; background: color-mix(in srgb, var(--card) 58%, transparent); }
-:root[data-gaya="cyber"] .susun-hud::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, transparent, var(--cy), var(--mg), var(--cy), transparent); }
-:root[data-gaya="cyber"] .susun-kotak {
-  position: relative; min-width: 300px; padding: 16px 20px; color: #cfd6ff; background: #05070f; border: 1px solid var(--cy);
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
-}
-:root[data-gaya="cyber"] .susun-judul { font: 700 0.95rem/1.2 'Orbitron', 'Chakra Petch', sans-serif; letter-spacing: 0.14em; color: var(--cy); }
-:root[data-gaya="cyber"] .susun-judul::before { content: '// '; color: var(--mg); }
-:root[data-gaya="cyber"] .susun-judul::after { content: '\258C'; margin-left: 0.25em; color: var(--mg); }
-:root[data-gaya="cyber"] .susun-bar { height: 12px; margin: 12px 0 10px; background: rgb(34 232 255 / 0.15); -webkit-mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 11px); mask: repeating-linear-gradient(90deg, #000 0 9px, transparent 9px 11px); }
-:root[data-gaya="cyber"] .susun-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #22e8ff, #ff4fd8); }
-:root[data-gaya="cyber"] .susun-log { display: grid; gap: 3px; font: 700 0.7rem/1.2 'Share Tech Mono', ui-monospace, monospace; letter-spacing: 0.1em; color: #9fb0ff; }
-:root[data-gaya="cyber"] .susun-log span::before { content: '\25B8 '; color: var(--cy); }
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes sapu-susun { from { top: -3px; } to { top: 100%; } }
-  :root[data-gaya="cyber"] .susun-hud::before { animation: sapu-susun 0.8s linear infinite; }
-  @keyframes isi-susun { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-  :root[data-gaya="cyber"] .susun-bar i { transform-origin: left; animation: isi-susun 1.4s ease-out forwards; }
-  @keyframes muncul-log { from { opacity: 0; transform: translateX(-8px); } }
-  :root[data-gaya="cyber"] .susun-log span { animation: muncul-log 0.3s ease-out backwards; }
-  :root[data-gaya="cyber"] .susun-log span:nth-child(2) { animation-delay: 0.45s; }
-  :root[data-gaya="cyber"] .susun-log span:nth-child(3) { animation-delay: 0.9s; }
-  :root[data-gaya="cyber"] .susun-judul::after { animation: kursor 0.6s steps(1) infinite; }
   /* sel jadwal berkedip acak seperti sedang dihitung */
-  @keyframes acak-susun { 0% { opacity: 1; } 25% { opacity: 0.2; } 50% { opacity: 0.85; transform: translateX(1px); } 75% { opacity: 0.4; } 100% { opacity: 1; } }
-  :root[data-gaya="cyber"] [data-susun="jalan"] tbody td button { animation: acak-susun 0.22s steps(1) infinite; }
-  :root[data-gaya="cyber"] [data-susun="jalan"] tbody td:nth-child(2n) button { animation-delay: 0.07s; }
-  :root[data-gaya="cyber"] [data-susun="jalan"] tbody td:nth-child(3n) button { animation-delay: 0.13s; }
-  :root[data-gaya="cyber"] [data-susun="jalan"] tbody tr:nth-child(2n) td button { animation-direction: reverse; }
   /* setelah selesai: sel muncul menyapu dari kiri ke kanan, dan bingkai tabel berkilat */
-  @keyframes muncul-susun { from { opacity: 0; transform: scale(0.55); filter: brightness(2.2); } }
-  @keyframes kilat-susun { 0%, 100% { outline-color: var(--cy); } 50% { outline-color: var(--mg); } }
-  :root[data-gaya="cyber"] [data-susun="selesai"] { outline: 2px solid var(--cy); outline-offset: -2px; animation: kilat-susun 0.4s steps(1) 3; }
-  :root[data-gaya="cyber"] [data-susun="selesai"] tbody td button { animation: muncul-susun 0.45s ease-out backwards; }
-  :root[data-gaya="cyber"] [data-susun="selesai"] tbody td:nth-child(3) button { animation-delay: 0.05s; }
-  :root[data-gaya="cyber"] [data-susun="selesai"] tbody td:nth-child(4) button { animation-delay: 0.1s; }
-  :root[data-gaya="cyber"] [data-susun="selesai"] tbody td:nth-child(5) button { animation-delay: 0.15s; }
-  :root[data-gaya="cyber"] [data-susun="selesai"] tbody td:nth-child(6) button { animation-delay: 0.2s; }
-  :root[data-gaya="cyber"] [data-susun="selesai"] tbody td:nth-child(7) button { animation-delay: 0.25s; }
-  :root[data-gaya="cyber"] [data-susun="selesai"] tbody td:nth-child(8) button { animation-delay: 0.3s; }
-  :root[data-gaya="cyber"] [data-susun="selesai"] tbody td:nth-child(n+9) button { animation-delay: 0.35s; }
 }
-
-/* ── Cyber: dropdown (daftar pilihan Select, menu Unduh) dan kartu lipat <details> ── */
-/* panel pilihan: kotak gelap HUD bersudut potong, bingkai cyan, label // di atas, penanda » pada baris aktif */
-:root[data-gaya="cyber"] .select-hud {
-  border-radius: 0; border: 1px solid var(--cy); color: #e6ebff; box-shadow: none; padding-bottom: 4px;
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
-  background:
-    linear-gradient(var(--mg), var(--mg)) bottom right / 16px 2px no-repeat, linear-gradient(var(--mg), var(--mg)) bottom right / 2px 16px no-repeat,
-    linear-gradient(rgb(34 232 255 / 0.05) 1px, transparent 1px) 0 0 / 100% 24px,
-    #070a1a;
-}
-:root[data-gaya="cyber"] .select-hud::before {
-  content: '// PILIH'; display: block; padding: 7px 12px 5px; font: 700 0.65rem/1 'Share Tech Mono', ui-monospace, monospace; letter-spacing: 0.22em; color: var(--mg);
-  border-bottom: 1px solid rgb(34 232 255 / 0.35);
-}
-:root[data-gaya="cyber"] .select-hud[role="menu"]::before { content: '// UNDUH'; }
-:root[data-gaya="cyber"] .select-hud .inp { background: rgb(255 255 255 / 0.06); color: #e6ebff; border: 1px solid rgb(34 232 255 / 0.5); border-bottom: 2px solid #22e8ff; }
-:root[data-gaya="cyber"] .select-hud li[role="option"], :root[data-gaya="cyber"] .select-hud > button { border-radius: 0; color: #dfe6ff; position: relative; transition: padding-left 0.12s; }
-:root[data-gaya="cyber"] .select-hud li[role="option"][data-aktif="true"], :root[data-gaya="cyber"] .select-hud > button:hover {
-  color: #fff; padding-left: 1.5rem; background: linear-gradient(90deg, rgb(255 79 216 / 0.34), transparent 85%), linear-gradient(#ff4fd8, #ff4fd8) left / 3px 100% no-repeat;
-}
-:root[data-gaya="cyber"] .select-hud li[role="option"][data-aktif="true"]::before, :root[data-gaya="cyber"] .select-hud > button:hover::before { content: '\00BB'; position: absolute; left: 0.5rem; color: #ff4fd8; font-weight: 700; }
-:root[data-gaya="cyber"] .select-hud li[aria-selected="true"] { font-weight: 700; }
-:root[data-gaya="cyber"] .select-hud li[aria-selected="true"] svg { color: #a6ff3d; }
-:root[data-gaya="cyber"] .select-hud .text-muted-foreground { color: #9fb0ff; }
-:root[data-gaya="cyber"] .select-hud > button:hover { background-color: transparent; }
-/* kartu lipat: segitiga penanda, label [ BUKA ] / [ TUTUP ], garis putus di bawah judul saat terbuka */
-:root[data-gaya="cyber"] main details > summary { list-style: none; display: flex; align-items: center; gap: 0.6rem; cursor: pointer; text-transform: uppercase; letter-spacing: 0.08em; font-family: 'Rajdhani', 'Chakra Petch', sans-serif; font-size: 0.95rem; font-weight: 700; }
-:root[data-gaya="cyber"] main details > summary::-webkit-details-marker { display: none; }
-:root[data-gaya="cyber"] main details > summary::before { content: ''; flex: none; width: 0.7em; height: 0.7em; background: var(--cy); clip-path: polygon(0 0, 100% 50%, 0 100%); transition: transform 0.2s; }
-:root[data-gaya="cyber"] main details[open] > summary::before { transform: rotate(90deg); background: var(--mg); }
-:root[data-gaya="cyber"] main details > summary::after { content: '[ BUKA ]'; margin-left: auto; flex: none; font: 700 0.7rem/1 'Share Tech Mono', ui-monospace, monospace; letter-spacing: 0.16em; color: var(--cy); }
-:root[data-gaya="cyber"] main details[open] > summary::after { content: '[ TUTUP ]'; color: var(--mg); }
-:root[data-gaya="cyber"] main details[open] > summary { padding-bottom: 0.6rem; margin-bottom: 0.5rem; border-bottom: 1px dashed color-mix(in srgb, var(--cy) 55%, transparent); }
-:root[data-gaya="cyber"] main details.card { border-left: 4px solid var(--mg); }
-:root[data-gaya="cyber"] main details:not(.card) { border-radius: 0; border-color: color-mix(in srgb, var(--cy) 50%, transparent); border-left: 4px solid var(--mg); }
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes buka-panel { from { clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 0, 100% 0, 12px 0, 0 0); } }
-  :root[data-gaya="cyber"] .select-hud { animation: buka-panel 0.18s ease-out; }
-  @keyframes buka-isi { from { opacity: 0; transform: translateY(-6px); } }
-  :root[data-gaya="cyber"] main details[open] > :not(summary) { animation: buka-isi 0.3s ease-out backwards; }
 }
-
-/* ── Cyber: kalender HUD (komponen InputTanggal di src/tanggal.tsx) ── */
-:root[data-gaya="cyber"] .tanggal-hud::before { content: '// PILIH TANGGAL'; }
-:root[data-gaya="cyber"] .tanggal-hud { padding-bottom: 0; }
-:root[data-gaya="cyber"] .tgl-nav { display: flex; align-items: center; gap: 2px; padding: 8px 6px 6px; }
-:root[data-gaya="cyber"] .tgl-nav button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; color: var(--cy, #22e8ff); border: 1px solid rgb(34 232 255 / 0.35); background: transparent; }
-:root[data-gaya="cyber"] .tgl-nav button:hover { background: rgb(255 79 216 / 0.25); border-color: #ff4fd8; color: #fff; }
-:root[data-gaya="cyber"] .tgl-judul { flex: 1; text-align: center; font: 700 0.8rem/1 'Orbitron', 'Chakra Petch', sans-serif; letter-spacing: 0.12em; text-transform: uppercase; color: #fff; }
-:root[data-gaya="cyber"] .tgl-hari { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0 6px; font: 700 0.62rem/1 'Share Tech Mono', ui-monospace, monospace; letter-spacing: 0.1em; color: #22e8ff; text-align: center; }
-:root[data-gaya="cyber"] .tgl-hari span { padding: 4px 0 6px; border-bottom: 1px solid rgb(34 232 255 / 0.3); }
-:root[data-gaya="cyber"] .tgl-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding: 6px; }
-:root[data-gaya="cyber"] .tgl-grid button { position: relative; height: 34px; font: 700 0.85rem/1 'Share Tech Mono', ui-monospace, monospace; color: #e6ebff; background: rgb(255 255 255 / 0.04); border: 1px solid transparent; }
-:root[data-gaya="cyber"] .tgl-grid button[data-luar] { color: #6f7bb5; background: transparent; }
-:root[data-gaya="cyber"] .tgl-grid button:hover:not(:disabled) { background: rgb(255 79 216 / 0.28); border-color: #ff4fd8; color: #fff; }
-:root[data-gaya="cyber"] .tgl-grid button[data-ini] { border-color: #22e8ff; box-shadow: inset 0 0 0 1px #22e8ff; }
-:root[data-gaya="cyber"] .tgl-grid button[aria-pressed="true"] { background: #ff4fd8; border-color: #ff4fd8; color: #0c0c0f; clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px)); }
-:root[data-gaya="cyber"] .tgl-grid button:disabled { color: #4a5384; background: repeating-linear-gradient(135deg, transparent 0 4px, rgb(255 255 255 / 0.05) 4px 8px); cursor: not-allowed; }
-:root[data-gaya="cyber"] .tgl-kaki { display: flex; justify-content: space-between; padding: 6px; border-top: 1px solid rgb(34 232 255 / 0.3); }
-:root[data-gaya="cyber"] .tgl-kaki button { padding: 6px 12px; font: 700 0.7rem/1 'Share Tech Mono', ui-monospace, monospace; letter-spacing: 0.16em; text-transform: uppercase; color: #22e8ff; border: 1px solid rgb(34 232 255 / 0.4); }
-:root[data-gaya="cyber"] .tgl-kaki button:hover:not(:disabled) { background: rgb(34 232 255 / 0.18); color: #fff; }
-:root[data-gaya="cyber"] .tgl-kaki button:disabled { opacity: 0.4; cursor: not-allowed; }
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes tgl-masuk { from { opacity: 0; transform: translateY(-4px); } }
-  :root[data-gaya="cyber"] .tgl-grid { animation: tgl-masuk 0.18s ease-out; }
-  @keyframes tgl-ini { 50% { box-shadow: inset 0 0 0 1px #ff4fd8; border-color: #ff4fd8; } }
-  :root[data-gaya="cyber"] .tgl-grid button[data-ini] { animation: tgl-ini 1.2s steps(1) infinite; }
 }
-
-/* Shift tengah (opsional): warna tepi kartu jadwal Rider di Cyber */
-:root[data-gaya="cyber"] li.card[data-shift="tengah"] { --neon: #a6ff3d; }
-
-/* ════════════════════════════════════════════════════════════════
-   CYBER + KACA CAIR — bagian dari gaya Cyber, di mode gelap maupun terang. Unsur HUD (label //, chevron », bidik, garis neon) dipertahankan,
-   tetapi sudut potong diganti sudut membulat dan permukaan datar diganti kaca buram bertepi kilap. Warna per mode lewat variabel --kaca-*.
-   Aturan pembaca: panel berisi tabel hampir solid (angka harus terbaca), blur hanya di panel, bar menu, dropdown, dan dialog.
-   Bar menu dan dropdown tetap kaca gelap di kedua mode (teksnya terang). Lembar cetak (.cetak) tidak tersentuh.
-   Untuk kembali ke Cyber sudut tajam, hapus blok ini. ":root:root" hanya menaikkan prioritas agar menimpa aturan Cyber di atas.
-   ════════════════════════════════════════════════════════════════ */
-:root:root[data-gaya="cyber"] {
-  --r-kaca: 0.9rem;
-  /* aksen utama: rose ke violet ke indigo (lebih tenang dari pink panas); versi bergerak dipakai menu aktif */
-  --grad-aksen: linear-gradient(135deg, #f472b6 0%, #a855f7 55%, #6366f1 100%);
-  --grad-aksen-gerak: linear-gradient(110deg, #f472b6, #a855f7, #6366f1, #a855f7, #f472b6);
-}
-:root:root[data-gaya="cyber"].dark {
-  --kaca-tepi: rgb(255 255 255 / 0.2);
-  --kaca-kilap: rgb(255 255 255 / 0.4);
-  --kaca-garis: transparent;
-  --kaca-isi: rgb(30 17 70 / 0.5);
-  --kaca-padat: rgb(24 13 58 / 0.9);
-  --kaca-bayang: rgb(0 0 0 / 0.8);
-  --kaca-btn: rgb(255 255 255 / 0.08);
-  --kaca-input: rgb(255 255 255 / 0.06);
-  --kaca-input-tepi: rgb(255 255 255 / 0.2);
-  --kaca-dialog: rgb(24 12 58 / 0.74);
-  --kaca-bar: rgb(12 6 32 / 0.45);
-  --kaca-baris: rgb(150 170 255 / 0.4);
-}
-:root:root[data-gaya="cyber"]:not(.dark) {
-  --kaca-tepi: rgb(255 255 255 / 0.9);
-  --kaca-kilap: rgb(255 255 255 / 1);
-  --kaca-garis: rgb(90 70 200 / 0.16);
-  --kaca-isi: rgb(255 255 255 / 0.66);
-  --kaca-padat: rgb(255 255 255 / 0.86);
-  --kaca-bayang: rgb(70 50 170 / 0.32);
-  --kaca-btn: rgb(255 255 255 / 0.6);
-  --kaca-input: rgb(255 255 255 / 0.62);
-  --kaca-input-tepi: rgb(20 26 74 / 0.28);
-  --kaca-dialog: rgb(255 255 255 / 0.8);
-  --kaca-bar: rgb(18 10 46 / 0.8);
-  --kaca-baris: rgb(50 60 150 / 0.3);
-}
-/* garis antarbaris tabel dipertegas sedikit */
-:root:root[data-gaya="cyber"] :is(.tbl td, table tbody td):not(.cetak *) { border-bottom: 1px solid var(--kaca-baris); }
-
-/* latar berwarna lembut supaya kaca punya sesuatu untuk dibiaskan */
-:root:root[data-gaya="cyber"].dark body {
-  background-image:
-    radial-gradient(60rem 44rem at 0% 0%, rgb(124 92 255 / 0.4), transparent 70%),
-    radial-gradient(56rem 42rem at 100% 0%, rgb(56 189 248 / 0.2), transparent 70%),
-    radial-gradient(58rem 44rem at 100% 100%, rgb(244 114 182 / 0.2), transparent 70%),
-    radial-gradient(52rem 40rem at 0% 100%, rgb(45 212 191 / 0.14), transparent 70%),
-    linear-gradient(180deg, #0f0b2b 0%, #0a0720 100%);
-  background-size: auto;
-  background-attachment: fixed;
-}
-:root:root[data-gaya="cyber"]:not(.dark) body {
-  background-color: #eef2ff;
-  background-image:
-    radial-gradient(70rem 40rem at 85% 0%, rgb(255 255 255 / 0.55), transparent 70%),
-    linear-gradient(125deg, #ddd6fe 0%, #c7d2fe 32%, #bae6fd 62%, #a7f3d0 100%);
-  background-size: auto;
-  background-attachment: fixed;
-}
-
-
-/* panel dan kartu angka */
-:root:root[data-gaya="cyber"] :is(.card, .stat):not(.cetak *) {
-  border-radius: var(--r-kaca); clip-path: none; border: 1px solid var(--kaca-tepi);
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 60%), var(--kaca-isi);
-  -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7);
-  box-shadow: inset 0 1px 0 var(--kaca-kilap), inset 1px 0 0 rgb(255 255 255 / 0.12), inset 0 -1px 0 rgb(255 255 255 / 0.06), 0 0 0 1px var(--kaca-garis), 0 20px 44px -22px var(--kaca-bayang);
-}
-/* mode terang: warna latar yang tembus kartu dijaga tipis (tanpa saturasi tinggi) supaya tidak menjadi blok pekat */
-:root:root[data-gaya="cyber"]:not(.dark) :is(.card, .stat):not(.cetak *) { -webkit-backdrop-filter: blur(18px) saturate(1.05); backdrop-filter: blur(18px) saturate(1.05); }
-:root:root[data-gaya="cyber"] .stat:not(.cetak *) { box-shadow: inset 4px 0 0 var(--neon, var(--cy)), inset 0 1px 0 var(--kaca-kilap), 0 0 0 1px var(--kaca-garis), 0 20px 44px -22px var(--kaca-bayang); }
-/* sudut kartu: busur neon cyan (kiri-atas) dan magenta (kanan-bawah) mengikuti lengkung kaca, menggantikan garis diagonal */
-:root:root[data-gaya="cyber"] :is(.card, .stat):not(.cetak *) { position: relative; }
-:root:root[data-gaya="cyber"] .card:not(.cetak *)::before { content: ''; position: absolute; top: -1px; left: -1px; bottom: auto; right: auto; width: 2.4rem; height: 2.4rem; border-top: 2px solid var(--cy); border-left: 2px solid var(--cy); border-top-left-radius: var(--r-kaca); background: none; box-shadow: none; pointer-events: none; }
-:root:root[data-gaya="cyber"] .card:not(.cetak *)::after { content: ''; position: absolute; bottom: -1px; right: -1px; top: auto; left: auto; width: 2.4rem; height: 2.4rem; border-bottom: 2px solid var(--mg); border-right: 2px solid var(--mg); border-bottom-right-radius: var(--r-kaca); background: none; box-shadow: none; pointer-events: none; }
-:root:root[data-gaya="cyber"] .stat:not(.cetak *)::before { content: ''; position: absolute; top: -1px; left: -1px; width: 1.6rem; height: 1.6rem; border-top: 2px solid var(--cy); border-left: 2px solid var(--cy); border-top-left-radius: var(--r-kaca); pointer-events: none; }
-/* panel berisi tabel: hampir solid dan blur lebih ringan, supaya angka tetap terbaca dan layar padat tidak berat */
-:root:root[data-gaya="cyber"] .card:has(table):not(.cetak *) {
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.06), transparent 50%), var(--kaca-padat);
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-}
-/* kartu angka: tinta neon lembut dari sudut kiri-atas menggantikan batang kiri */
-:root:root[data-gaya="cyber"] .stat:not(.cetak *) {
-  background: linear-gradient(135deg, color-mix(in srgb, var(--neon, var(--cy)) 14%, transparent), rgb(255 255 255 / 0.04) 72%), var(--kaca-isi);
-}
-:root:root[data-gaya="cyber"] .stat:not(.cetak *):hover { border-color: var(--kaca-kilap); box-shadow: inset 0 1px 0 var(--kaca-kilap), 0 0 36px -10px var(--neon, var(--cy)), 0 20px 44px -22px var(--kaca-bayang); }
-:root:root[data-gaya="cyber"] .stat > div:first-child { border-radius: 0.85rem; background: color-mix(in srgb, var(--neon, var(--cy)) 26%, var(--kaca-btn)); }
-/* kotak kecil di dalam kartu (kelas rounded-*) ikut membulat, bukan 0 seperti Cyber sudut tajam */
-:root:root[data-gaya="cyber"] :is(.rounded-xl, .rounded-2xl):not(.cetak *) { border-radius: 0.5rem; }
-:root:root[data-gaya="cyber"] .rounded-lg:not(.cetak *) { border-radius: 0.4rem; }
-:root:root[data-gaya="cyber"] .rounded-md:not(.cetak *) { border-radius: 0.3rem; }
-
-/* tombol, isian, lencana, tab: bulat dan berkilap */
-:root:root[data-gaya="cyber"] .btn { border-radius: 0; clip-path: polygon(0 0, calc(100% - var(--potong)) 0, 100% var(--potong), 100% 100%, var(--potong) 100%, 0 calc(100% - var(--potong))); background: var(--grad-aksen); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 6px rgb(0 0 0 / 0.16); }
-:root:root[data-gaya="cyber"] .btn2 { border-radius: 0; background: var(--kaca-btn); border: 1px solid color-mix(in srgb, var(--cy) 55%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); box-shadow: inset 0 1px 0 var(--kaca-kilap), 0 0 0 1px var(--kaca-garis); }
-:root:root[data-gaya="cyber"] .btn2:hover:not(:disabled) { background: color-mix(in srgb, var(--cy) 18%, var(--kaca-btn)); border-color: var(--kaca-kilap); }
-:root:root[data-gaya="cyber"] .inp { border-radius: 0; background: var(--kaca-input); border: 1px solid var(--kaca-input-tepi); border-bottom: 2px solid var(--cy); box-shadow: inset 0 1px 0 var(--kaca-kilap); }
-:root:root[data-gaya="cyber"]:not(.dark) .badge { border: 1px solid rgb(20 26 74 / 0.35); }
-:root:root[data-gaya="cyber"] .tab-on, :root:root[data-gaya="cyber"] .tab-on:hover { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); background: var(--grad-aksen); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 0 22px -4px rgb(168 85 247 / 0.6); }
-
-/* kepala tabel: tinta tipis dan garis cyan tipis (di terang berteks tinta, bukan blok gelap) */
-:root:root[data-gaya="cyber"].dark :is(table thead th, .tbl th):not(.cetak *) { background: rgb(0 200 255 / 0.1); border-bottom: 2px solid var(--cy); }
-:root:root[data-gaya="cyber"]:not(.dark) :is(table thead th, .tbl th):not(.cetak *) { background: rgb(20 26 74 / 0.07); color: var(--ink); border-bottom: 2px solid var(--cy); }
-:root:root[data-gaya="cyber"]:not(.dark) :is(table thead th, .tbl th):not(.cetak *) .text-primary { color: #b0108d; }
-
-/* bar menu atas (layar lebar): kaca gelap di kedua mode, garis neon tipis menggantikan strip bahaya */
-@media (min-width: 768px) {
-  :root:root[data-gaya="cyber"] .app-shell > aside { background: var(--kaca-bar); -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); }
-  :root:root[data-gaya="cyber"] .app-shell > aside > nav { clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); border-radius: 0; background: rgb(255 255 255 / 0.07); -webkit-backdrop-filter: blur(26px) saturate(1.8); backdrop-filter: blur(26px) saturate(1.8); border: 1px solid rgb(255 255 255 / 0.2); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 18px 44px -16px rgb(139 92 246 / 0.6); }
-  :root:root[data-gaya="cyber"] .nav-on, :root:root[data-gaya="cyber"] .nav-on:hover { clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 8px 100%, 0 calc(100% - 8px)); border-radius: 0; background: var(--grad-aksen-gerak); background-size: 220% 100%; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 0 24px -2px rgb(168 85 247 / 0.6); }
-  :root:root[data-gaya="cyber"] .app-shell > aside > div:last-child, :root:root[data-gaya="cyber"] .sidebar-bg .ring-1 { clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); border-radius: 0; background: rgb(255 255 255 / 0.08); border-color: rgb(255 255 255 / 0.2); }
-}
-
-/* dropdown (kaca gelap di kedua mode, teksnya terang) dan dialog */
-:root:root[data-gaya="cyber"] .select-hud { border-radius: 0; clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px)); border: 1px solid var(--cy); background: rgb(20 10 48 / 0.82); -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 24px 50px -16px rgb(0 0 0 / 0.85); }
-:root:root[data-gaya="cyber"] [role="alertdialog"] { border-radius: 1.5rem; border: 1px solid var(--kaca-tepi); background: var(--kaca-dialog); -webkit-backdrop-filter: blur(24px) saturate(1.7); backdrop-filter: blur(24px) saturate(1.7); box-shadow: inset 0 1px 0 var(--kaca-kilap), 0 0 0 1px var(--kaca-garis), 0 30px 70px -20px var(--kaca-bayang); }
-
-/* aturan warna: ungu dan cyan untuk struktur, pink hanya untuk aksi utama, hijau/kuning/merah hanya untuk status */
-/* tombol status di tabel: aktif hijau, nonaktif redup */
-:root:root[data-gaya="cyber"] .tbl .btn2.text-success { background: color-mix(in srgb, var(--success) 16%, transparent); border-color: color-mix(in srgb, var(--success) 55%, transparent); color: var(--success); }
-:root:root[data-gaya="cyber"] .tbl .btn2.text-muted-foreground { background: transparent; border-color: var(--kaca-input-tepi); color: var(--muted-foreground); }
-/* lencana netral (peran, "belum punya DS"): abu-abu kaca, bukan biru-ungu mencolok */
-:root:root[data-gaya="cyber"] .badge.bg-muted { background: color-mix(in srgb, var(--foreground) 8%, transparent); border-color: var(--kaca-input-tepi); color: var(--muted-foreground); }
-/* chip tanggal di pojok: tinta cyan tipis, tidak lagi blok putih terang */
-:root:root[data-gaya="cyber"] header > span.font-mono { border-radius: 9999px; background: color-mix(in srgb, var(--cy) 10%, transparent); border: 1px solid var(--kaca-input-tepi); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-/* pilihan DS di dalam baris tabel: tenang (hanya garis bawah tipis) sampai disentuh, supaya tabel tidak penuh kotak */
-:root:root[data-gaya="cyber"] .tbl button.inp { background: transparent; border-color: transparent; border-bottom-color: color-mix(in srgb, var(--cy) 35%, transparent); box-shadow: none; }
-:root:root[data-gaya="cyber"] .tbl button.inp:is(:hover, :focus-visible) { background: var(--kaca-input); border-color: var(--kaca-input-tepi); border-bottom-color: var(--cy); }
-
-/* padat: bar menu, judul halaman, penggaris, dan kartu dirapatkan supaya isi halaman mulai lebih atas (dulu sekitar 210px sebelum isi pertama) */
-@media (min-width: 768px) {
-  :root:root[data-gaya="cyber"] .app-shell > aside { padding: 8px 20px; gap: 12px; }
-  :root:root[data-gaya="cyber"] .app-shell > aside > nav { padding: 4px; gap: 2px; }
-  :root:root[data-gaya="cyber"] .nav { padding: 0.28rem 0.7rem; font-size: 0.78rem; }
-}
-:root:root[data-gaya="cyber"] .app-shell header { padding: 2px 20px 0; }
-:root:root[data-gaya="cyber"] header h2 { font-size: 1.2rem; }
-:root:root[data-gaya="cyber"] header > div:first-child { width: 2.25rem; height: 2.25rem; }
-:root:root[data-gaya="cyber"] main::before { height: 7px; margin-bottom: 0.4rem; }
-:root:root[data-gaya="cyber"] main { padding-top: 10px; }
-:root:root[data-gaya="cyber"] main .card { padding: 0.875rem 1rem; margin-bottom: 0.625rem; }
-
-/* baris tabel yang disorot diberi garis neon di kiri */
-:root:root[data-gaya="cyber"] .tbl tbody tr:hover td:first-child { box-shadow: inset 3px 0 0 var(--cy); }
 
 /* animasi pendukung kesan Cyberpunk: hanya transform, opacity, dan filter ringan; mati bila pengguna memilih "kurangi gerakan" */
 @media (prefers-reduced-motion: no-preference) {
-  /* sinar pemindai tipis turun pelan di seluruh layar (di belakang dialog, tidak bisa diklik) */
-  :root:root[data-gaya="cyber"] #root::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 3px; z-index: 55; pointer-events: none; opacity: 0.32; background: linear-gradient(90deg, transparent, var(--cy), var(--mg), transparent); box-shadow: 0 0 18px 4px color-mix(in srgb, var(--cy) 40%, transparent); animation: sinar 9s linear infinite; }
   @keyframes sinar { from { transform: translateY(-8vh); } to { transform: translateY(108vh); } }
-  /* busur neon di sudut kartu berdenyut pelan, bergantian */
-  :root:root[data-gaya="cyber"] .card:not(.cetak *)::before { animation: denyut-sudut 3.6s ease-in-out infinite; }
-  :root:root[data-gaya="cyber"] .card:not(.cetak *)::after { animation: denyut-sudut 3.6s ease-in-out -1.8s infinite; }
-  @keyframes denyut-sudut { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
-  /* judul halaman sesekali bergeser seperti glitch (sekitar 0,3 detik tiap 7 detik) */
-  :root:root[data-gaya="cyber"] header h2 { animation: glitch 7s steps(1) infinite; }
   @keyframes glitch {
     0%, 92%, 100% { filter: none; transform: none; }
     93% { filter: drop-shadow(-2px 0 0 var(--mg)) drop-shadow(2px 0 0 var(--cy)); transform: translateX(1px); }
     95% { filter: drop-shadow(2px 0 0 var(--mg)) drop-shadow(-2px 0 0 var(--cy)); transform: translateX(-1px) skewX(-4deg); }
     97% { filter: none; transform: none; }
   }
-  /* chevron di judul berkilau mengalir */
-  :root:root[data-gaya="cyber"] header h2::after { background: linear-gradient(90deg, var(--mg) 0%, var(--mg) 35%, var(--cy) 50%, var(--mg) 65%, var(--mg) 100%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: aliran 2.4s linear infinite; }
-  @keyframes aliran { from { background-position: 0 0; } to { background-position: 100% 0; } }
-  /* tombol utama: kilat menyapu saat disentuh */
-  :root:root[data-gaya="cyber"] .btn { position: relative; overflow: hidden; }
-  :root:root[data-gaya="cyber"] .btn::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.5) 50%, transparent 65%); transform: translateX(-130%); }
-  :root:root[data-gaya="cyber"] .btn:hover:not(:disabled)::before { transform: translateX(130%); transition: transform 0.7s ease; }
-}
-
-/* tanpa dukungan blur, atau pengguna meminta transparansi dikurangi: semua permukaan jadi hampir solid */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root:root[data-gaya="cyber"] :is(.card, .stat):not(.cetak *) { background-color: var(--kaca-padat); }
-  :root:root[data-gaya="cyber"] [role="alertdialog"] { background: var(--kaca-padat); }
-}
-@media (prefers-reduced-transparency: reduce) {
-  :root:root[data-gaya="cyber"] :is(.card, .stat, .btn2, .select-hud, [role="alertdialog"], .app-shell > aside, .app-shell > aside > nav) { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  :root:root[data-gaya="cyber"] :is(.card, .stat):not(.cetak *) { background-color: var(--kaca-padat); }
-  :root:root[data-gaya="cyber"] [role="alertdialog"] { background: var(--kaca-padat); }
 }
 
 /* ════════════════════════════════════════════════════════════════
@@ -1961,3 +948,995 @@ table thead th :is(div, span) { color: inherit; }
 @media (prefers-reduced-motion: no-preference) {
   :root:root[data-gaya="formal"] :is(.stat, .btn, .btn2) { transition-property: background-color, border-color, color, box-shadow, opacity, transform; }
 }
+
+/* ════════════════════════════════════════════════════════════════
+   GLASS — neomorphism + glassmorphism. Aktif lewat data-gaya="glass" di <html>; menggantikan gaya Cyberpunk di pemilih gaya.
+   TERANG = neomorphism tonal biru-abu dan teal: permukaan tebal yang timbul (bayangan terang di kiri-atas, gelap di kanan-bawah), ubin ikon tenggelam,
+   sidebar slate gelap, kartu angka bertinta lembut, dengan lapisan kaca tipis di atasnya.
+   GELAP = liquid glass: kaca ungu-navy bening bertepi bercahaya, tombol pil berpinggiran kaca ganda dengan cahaya berwarna di bawahnya (underglow), grafik menyala.
+   Seperti Linear, blok ini menimpa Neo secara menyeluruh (:root:root menang). Lembar cetak (.cetak) tidak tersentuh.
+   ════════════════════════════════════════════════════════════════ */
+:root:root[data-gaya="glass"] {
+  color-scheme: light;
+  --background: #a9bbca;
+  --foreground: #14293f;
+  --card: #b6c8d6;
+  --muted: #a6b9c9;
+  --muted-foreground: #2f475d;
+  --border: rgb(30 60 95 / 0.22);
+  --garis: rgb(30 60 95 / 0.16);
+  --input: rgb(30 60 95 / 0.32);
+  --edge: transparent;
+  --edge-primary: transparent;
+  --ring: #2d8793;
+  --primary: #2d8793;
+  --primary-hover: #247682;
+  --primary-active: #1d6570;
+  --primary-deep: #134854;
+  --primary-foreground: #ffffff;
+  --primary-soft: #c7e4e8;
+  --primary-soft-foreground: #155863;
+  --danger: #9f2c44;   --danger-soft: #f1d0d7;
+  --warning: #82530a;  --warning-soft: #f3e3bd;
+  --success: #0a6a54;  --success-soft: #c6ece1;
+  --sidebar: #2b4660;
+  --sidebar-foreground: #d3e0ea;
+  --kuning: #c7e4e8;
+  --card-radius: 1.6rem;
+  --control-radius: 9999px;
+  --card-shadow: none;
+  --card-shadow-hover: none;
+  /* neomorphism */
+  --nm-terang: rgb(255 255 255 / 0.4);
+  --nm-gelap: rgb(22 44 74 / 0.68);
+  --nm-timbul: 10px 10px 22px var(--nm-gelap), -10px -10px 22px var(--nm-terang);
+  --nm-timbul-kecil: 5px 5px 12px var(--nm-gelap), -5px -5px 12px var(--nm-terang);
+  --nm-tenggelam: inset 5px 5px 12px var(--nm-gelap), inset -5px -5px 12px var(--nm-terang);
+  --nm-tenggelam-kecil: inset 3px 3px 8px var(--nm-gelap), inset -3px -3px 8px var(--nm-terang);
+  /* kaca tipis di atas permukaan */
+  --kaca: rgb(255 255 255 / 0.18);
+  --kaca-kuat: rgb(255 255 255 / 0.28);
+  --kaca-isi: rgb(255 255 255 / 0.34);
+  --kaca-dialog: rgb(208 219 227 / 0.94);
+  --kaca-tepi: rgb(255 255 255 / 0.4);
+  --kilau-dalam: rgb(255 255 255 / 0.24);
+  --kilau-kartu: rgb(255 255 255 / 0.28);
+  --iris: linear-gradient(135deg, rgb(120 215 225 / 0.7), rgb(160 150 235 / 0.55) 40%, rgb(235 160 200 / 0.5) 70%, rgb(240 200 150 / 0.65));
+  --iris-op: 0.55;
+  /* 3D: tepi kaca miring (bevel) menangkap cahaya di kiri-atas dan gelap di kanan-bawah */
+  --bevel: inset 1.5px 1.5px 1px rgb(255 255 255 / 0.51), inset -1.5px -1.5px 2px rgb(30 60 95 / 0.2);
+  /* ketebalan lempeng: empat lapis tepi di bawah kartu, makin ke bawah makin gelap (cahaya dari kiri-atas) */
+  --tebal: 0 1px 0 rgb(255 255 255 / 0.58), 0 2px 0 rgb(178 198 216 / 0.95), 0 3px 0 rgb(132 156 184 / 0.95), 0 4px 0 rgb(104 130 160 / 0.9), 0 5px 0 rgb(84 108 138 / 0.7);
+  --tebal-kecil: 0 2px 0 rgb(132 156 184 / 0.9), 0 3px 0 rgb(98 124 154 / 0.8);
+  --btn-tebal: #17586b;
+  --btn-glow: rgb(37 121 138 / 0.7);
+  --judul-g1: #14293f; --judul-g2: #2d8793; --judul-g3: #5b52c9;
+  --font-glass: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+:root:root[data-gaya="glass"].dark {
+  color-scheme: dark;
+  --background: #080b22;
+  --foreground: #eef0ff;
+  --card: #181c40;
+  --muted: #20264a;
+  --muted-foreground: #a9b1dc;
+  --border: rgb(150 165 240 / 0.2);
+  --garis: rgb(150 165 240 / 0.14);
+  --input: rgb(150 165 240 / 0.3);
+  --ring: #9a8cff;
+  --primary: #7c6cf2;
+  --primary-hover: #8d7ff5;
+  --primary-active: #6a5ae0;
+  --primary-deep: #2b2275;
+  --primary-soft: #2a2459;
+  --primary-soft-foreground: #c4baff;
+  --danger: #ff9bb0;   --danger-soft: #3a1a26;
+  --warning: #f2c46b;  --warning-soft: #3a2d12;
+  --success: #6fe0bd;  --success-soft: #11382d;
+  --sidebar-foreground: #bcc3ea;
+  --kuning: #2a2459;
+  --nm-terang: rgb(125 140 235 / 0.28);
+  --nm-gelap: rgb(0 2 10 / 0.95);
+  --kaca: rgb(255 255 255 / 0.05);
+  --kaca-kuat: rgb(255 255 255 / 0.11);
+  --kaca-isi: rgb(16 20 52 / 0.64);
+  --kaca-dialog: rgb(18 23 58 / 0.92);
+  --kaca-tepi: rgb(255 255 255 / 0.2);
+  --kilau-dalam: rgb(255 255 255 / 0.1);
+  --kilau-kartu: rgb(255 255 255 / 0.13);
+  --iris: linear-gradient(135deg, rgb(90 210 255 / 0.9), rgb(150 120 255 / 0.8) 34%, rgb(255 130 200 / 0.75) 66%, rgb(255 185 110 / 0.9));
+  --iris-op: 1;
+  --bevel: inset 1.5px 1.5px 1px rgb(255 255 255 / 0.4), inset -1.5px -1.5px 2px rgb(0 0 0 / 0.5);
+  --tebal: 0 1px 0 rgb(255 255 255 / 0.28), 0 2px 0 rgb(96 108 200 / 0.4), 0 3px 0 rgb(40 46 118 / 0.6), 0 4px 0 rgb(14 18 60 / 0.8), 0 5px 0 rgb(6 8 30 / 0.85);
+  --tebal-kecil: 0 2px 0 rgb(52 60 140 / 0.55), 0 3px 0 rgb(16 20 64 / 0.7);
+  --btn-tebal: #3a2aa6;
+  --btn-glow: rgb(124 108 242 / 0.85);
+  --judul-g1: #ffffff; --judul-g2: #c9bfff; --judul-g3: #ffb4e6;
+}
+
+/* huruf dan latar */
+:root:root[data-gaya="glass"] body {
+  font-family: var(--font-glass); letter-spacing: -0.003em; background-attachment: fixed; background-color: var(--background);
+  background-image: radial-gradient(52rem 38rem at 8% 4%, rgb(255 255 255 / 0.23), transparent 62%), radial-gradient(46rem 34rem at 96% 98%, rgb(45 135 147 / 0.28), transparent 64%), radial-gradient(40rem 30rem at 92% 8%, rgb(150 140 225 / 0.3), transparent 64%), linear-gradient(160deg, #b9cad8, #a5b8c8 55%, #a9b8cf);
+}
+:root:root[data-gaya="glass"].dark body {
+  background-image:
+    radial-gradient(circle 36px at calc(91% - 56px) calc(84% - 58px), rgb(255 255 255 / 0.7), transparent 70%),
+    radial-gradient(circle 150px at 91% 84%, rgb(255 255 255 / 0.1) 0, rgb(120 200 255 / 0.4) 62%, rgb(190 130 255 / 0.5) 100%, transparent 101%),
+    radial-gradient(circle 22px at calc(6% - 30px) calc(78% - 32px), rgb(255 255 255 / 0.65), transparent 70%),
+    radial-gradient(circle 90px at 6% 78%, rgb(255 255 255 / 0.1) 0, rgb(255 150 210 / 0.4) 62%, rgb(255 190 120 / 0.5) 100%, transparent 101%),
+    radial-gradient(46rem 34rem at 6% 4%, rgb(124 92 246 / 0.55), transparent 66%), radial-gradient(44rem 32rem at 96% 10%, rgb(34 150 238 / 0.36), transparent 64%), radial-gradient(52rem 38rem at 72% 100%, rgb(236 72 153 / 0.38), transparent 66%), radial-gradient(36rem 28rem at 0% 96%, rgb(251 146 60 / 0.24), transparent 66%);
+}
+:root:root[data-gaya="glass"] :is(h1, h2, h3) { font-family: var(--font-glass); font-weight: 700; letter-spacing: -0.02em; text-transform: none; }
+:root:root[data-gaya="glass"] :is(.font-mono, .stat b, .lbl, .tbl th, table thead th, .btn, .btn2, .badge, .tab) { font-family: var(--font-glass); }
+:root:root[data-gaya="glass"] :is(.font-mono, .tbl td, table tbody td, .stat b) { font-variant-numeric: tabular-nums; }
+:root:root[data-gaya="glass"] ::selection { background: color-mix(in srgb, var(--primary) 30%, transparent); color: inherit; }
+:root:root[data-gaya="glass"] .border { border-width: 1px; }
+:root:root[data-gaya="glass"] :is(.rounded-xl, .rounded-2xl):not(.cetak *) { border-radius: 1.2rem; }
+:root:root[data-gaya="glass"] .rounded-lg:not(.cetak *) { border-radius: 0.9rem; }
+:root:root[data-gaya="glass"] .rounded-md:not(.cetak *) { border-radius: 0.75rem; }
+:root:root[data-gaya="glass"] .text-primary { color: var(--primary-hover); }
+:root:root[data-gaya="glass"].dark .text-primary { color: var(--primary-soft-foreground); }
+:root:root[data-gaya="glass"] svg.lucide { stroke-width: 1.8; }
+
+/* kartu: timbul tebal (neomorphism) dengan lapisan kaca dan kilau diagonal; tepi iridescent tipis digambar lewat topeng */
+:root:root[data-gaya="glass"] :is(.card, .stat):not(.cetak *) {
+  background: radial-gradient(130% 90% at 0% 0%, var(--kilau-kartu), transparent 58%), linear-gradient(145deg, var(--kaca-kuat), var(--kaca)), var(--card);
+  border: 1px solid var(--kaca-tepi); border-radius: var(--card-radius);
+  -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
+  box-shadow: var(--tebal), var(--nm-timbul), var(--bevel), inset 0 0 24px var(--kilau-dalam);
+}
+:root:root[data-gaya="glass"].dark :is(.card, .stat):not(.cetak *) { background: radial-gradient(130% 90% at 0% 0%, var(--kilau-kartu), transparent 58%), linear-gradient(145deg, var(--kaca-kuat), var(--kaca)); box-shadow: var(--tebal), 0 28px 50px -16px var(--nm-gelap), var(--bevel), inset 0 0 28px var(--kilau-dalam); }
+/* kemiringan 3D mengikuti kursor (atribut data-tilt, --rx/--ry dan posisi kilau --mx/--my dipasang lib.tsx hanya saat kursor di atas kartu kecil, dan tidak bila pengguna memilih "kurangi gerakan") */
+:root:root[data-gaya="glass"] :is(.stat, .card)[data-tilt]:not(.cetak *) { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px) scale(1.02); transition: transform 90ms ease-out, box-shadow 180ms; }
+/* kedalaman nyata (teknik preserve-3d): isi kartu angka hidup di sumbu Z berbeda, jadi saat kartu miring ikon, angka dan label bergeser satu sama lain (parallax) — bukan sekadar bayangan.
+   backdrop-filter dimatikan di .stat karena memaksa transform-style jadi flat dan mematikan semua lapisan Z. */
+:root:root[data-gaya="glass"] .stat:not(.cetak *) { transform-style: preserve-3d; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:root[data-gaya="glass"] .stat > *:not(.cetak *) { transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 200ms; }
+:root:root[data-gaya="glass"] .stat[data-tilt] > :first-child:not(:last-child):not(.cetak *) { transform: translateZ(54px); box-shadow: 0 18px 20px -8px rgb(10 25 45 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.43); }
+:root:root[data-gaya="glass"] .stat[data-tilt] > :last-child:not(.cetak *) { transform: translateZ(30px); }
+/* kilau pantulan: bercak cahaya yang mengikuti kursor di permukaan kaca */
+:root:root[data-gaya="glass"] :is(.stat, .card:not(:has(.absolute)))[data-tilt]:not(.cetak *)::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.36), rgb(255 255 255 / 0.12) 32%, transparent 55%); }
+:root:root[data-gaya="glass"].dark :is(.stat, .card:not(:has(.absolute)))[data-tilt]:not(.cetak *)::after { background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.3), rgb(255 255 255 / 0.07) 32%, transparent 55%); }
+:root:root[data-gaya="glass"] :is(.stat, .card:not(:has(.absolute))):not(.cetak *) { position: relative; border-color: transparent; }
+:root:root[data-gaya="glass"] :is(.stat, .card:not(:has(.absolute))):not(.cetak *)::before {
+  content: ''; position: absolute; inset: -1.5px; border-radius: inherit; padding: 1.5px; background: var(--iris); opacity: var(--iris-op); pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+}
+:root:root[data-gaya="glass"] .card:has(table):not(.cetak *) { background: linear-gradient(145deg, var(--kaca-isi), var(--kaca-isi)), var(--card); -webkit-backdrop-filter: blur(16px) saturate(170%); backdrop-filter: blur(16px) saturate(170%); }
+:root:root[data-gaya="glass"].dark .card:has(table):not(.cetak *) { background: var(--kaca-isi); }
+/* kartu angka: tinta tonal berbeda-beda (terang), cahaya berwarna (gelap); ubin ikon tenggelam */
+:root:root[data-gaya="glass"] .stat:nth-child(4n+1):not(.cetak *) { --tinta: rgb(106 201 196 / 0.62); --cahaya: rgb(124 92 246 / 0.5); }
+:root:root[data-gaya="glass"] .stat:nth-child(4n+2):not(.cetak *) { --tinta: rgb(140 188 236 / 0.58); --cahaya: rgb(34 211 238 / 0.45); }
+:root:root[data-gaya="glass"] .stat:nth-child(4n+3):not(.cetak *) { --tinta: rgb(255 255 255 / 0.43); --cahaya: rgb(244 114 182 / 0.45); }
+:root:root[data-gaya="glass"] .stat:nth-child(4n+4):not(.cetak *) { --tinta: rgb(172 160 228 / 0.6); --cahaya: rgb(251 146 60 / 0.4); }
+:root:root[data-gaya="glass"] .stat:not(.cetak *) { background: radial-gradient(130% 90% at 0% 0%, var(--kilau-kartu), transparent 58%), linear-gradient(145deg, var(--tinta, var(--kaca-kuat)), var(--kaca)), var(--card); }
+:root:root[data-gaya="glass"].dark .stat:not(.cetak *) { background: radial-gradient(130% 90% at 0% 0%, var(--kilau-kartu), transparent 58%), linear-gradient(145deg, var(--kaca-kuat), var(--kaca)); box-shadow: var(--tebal), 0 28px 50px -16px var(--nm-gelap), 0 0 34px -14px var(--cahaya, transparent), var(--bevel), inset 0 0 28px var(--kilau-dalam); }
+:root:root[data-gaya="glass"] .stat:hover:not(.cetak *) { transform: translateY(-2px); }
+:root:root[data-gaya="glass"] .stat .text-muted-foreground, :root:root[data-gaya="glass"] .stat span { color: var(--muted-foreground); }
+:root:root[data-gaya="glass"] .stat b { font-weight: 700; letter-spacing: -0.02em; text-shadow: none; }
+:root:root[data-gaya="glass"] .stat > div:first-child:not(.cetak *) { border-radius: 1.1rem; background: var(--card); color: var(--primary); box-shadow: var(--nm-tenggelam-kecil); }
+/* dialog dan dropdown ikut tebal: tepi miring yang sama */
+:root:root[data-gaya="glass"] :is(.select-hud:not(.tanggal-hud), [role="alertdialog"]) { box-shadow: 0 28px 56px -22px var(--nm-gelap), var(--bevel), inset 0 0 24px var(--kilau-dalam); }
+
+/* tombol: utama = pil kaca cair berpinggiran ganda dengan cahaya berwarna di bawahnya; kedua = permukaan timbul (terang) atau kaca bening (gelap) */
+:root:root[data-gaya="glass"] :is(.btn, .btn2):not(.cetak *) { border: 0; border-radius: 9999px; font-weight: 600; transform: none; }
+:root:root[data-gaya="glass"] .btn:not(.cetak *) {
+  background: linear-gradient(160deg, #3fa6b2, #24788a 55%, #1d6574); color: #fff;
+  box-shadow: 0 4px 0 var(--btn-tebal), 0 16px 26px -8px var(--btn-glow), inset 0 2px 0 rgb(255 255 255 / 0.36), inset 0 -3px 7px rgb(255 255 255 / 0.2), inset 0 0 0 1px rgb(255 255 255 / 0.23);
+}
+:root:root[data-gaya="glass"].dark .btn:not(.cetak *) { background: linear-gradient(160deg, #9a8dff, #6e5df0 55%, #5240d3); }
+:root:root[data-gaya="glass"] .btn:hover:not(:disabled):not(.cetak *) { filter: brightness(1.1) saturate(1.1); transform: translateY(-2px); box-shadow: 0 6px 0 var(--btn-tebal), 0 20px 30px -8px var(--btn-glow), inset 0 2px 0 rgb(255 255 255 / 0.4), inset 0 -3px 7px rgb(255 255 255 / 0.22), inset 0 0 0 1px rgb(255 255 255 / 0.24); }
+:root:root[data-gaya="glass"] .btn:active:not(:disabled):not(.cetak *) { transform: translateY(4px); filter: brightness(0.96); box-shadow: 0 0 0 var(--btn-tebal), inset 4px 4px 10px rgb(8 25 40 / 0.5), inset -2px -2px 6px rgb(255 255 255 / 0.2), 0 4px 10px -6px var(--btn-glow); }
+:root:root[data-gaya="glass"] .btn2:not(.cetak *) { background: linear-gradient(145deg, rgb(255 255 255 / 0.32), rgb(255 255 255 / 0.12)), var(--card); color: var(--foreground); box-shadow: var(--tebal-kecil), var(--nm-timbul-kecil), inset 0 1px 0 rgb(255 255 255 / 0.36); }
+:root:root[data-gaya="glass"].dark .btn2:not(.cetak *) { background: linear-gradient(160deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.04)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--tebal-kecil), 0 14px 22px -10px var(--btn-glow), inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -2px 6px rgb(255 255 255 / 0.08), inset 0 0 0 1px rgb(255 255 255 / 0.2); }
+:root:root[data-gaya="glass"] .btn2:hover:not(:disabled):not(.cetak *) { color: var(--primary-hover); transform: translateY(-1px); }
+:root:root[data-gaya="glass"].dark .btn2:hover:not(:disabled):not(.cetak *) { color: #fff; box-shadow: 0 16px 26px -12px var(--btn-glow), inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.3); }
+:root:root[data-gaya="glass"] .btn2:active:not(:disabled):not(.cetak *) { transform: translateY(3px); box-shadow: var(--nm-tenggelam-kecil); }
+:root:root[data-gaya="glass"] .btn2:is(.text-success, .text-danger, .text-warning, .text-primary):not(.cetak *) { color: var(--status, inherit); }
+:root:root[data-gaya="glass"] .btn2.text-success:not(.cetak *) { --status: var(--success); }
+:root:root[data-gaya="glass"] .btn2.text-danger:not(.cetak *) { --status: var(--danger); }
+:root:root[data-gaya="glass"] .btn2.text-warning:not(.cetak *) { --status: var(--warning); }
+:root:root[data-gaya="glass"] .btn2.text-primary:not(.cetak *) { --status: var(--primary-hover); }
+:root:root[data-gaya="glass"] .btn2.text-muted-foreground:not(.cetak *) { color: var(--muted-foreground); }
+:root:root[data-gaya="glass"] :is(.btn, .btn2):disabled { opacity: 0.5; filter: saturate(0.6); box-shadow: none; }
+:root:root[data-gaya="glass"] :is(.btn, .btn2, .tab, .nav, a, button):focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+/* isian dan dropdown: tenggelam ke permukaan (terang), kaca gelap berpinggiran (gelap) */
+:root:root[data-gaya="glass"] .inp:not(.cetak *) { border: 1px solid transparent; border-radius: 1.2rem; background: var(--card); box-shadow: var(--nm-tenggelam-kecil); }
+:root:root[data-gaya="glass"].dark .inp:not(.cetak *) { background: rgb(0 0 0 / 0.3); box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.6), 0 0 0 1px rgb(255 255 255 / 0.16), 0 1px 0 rgb(255 255 255 / 0.12); }
+:root:root[data-gaya="glass"] .inp:focus:not(.cetak *) { border-color: color-mix(in srgb, var(--ring) 55%, transparent); box-shadow: var(--nm-tenggelam-kecil), 0 0 0 3px color-mix(in srgb, var(--ring) 24%, transparent); }
+:root:root[data-gaya="glass"].dark .inp:focus:not(.cetak *) { box-shadow: inset 0 2px 8px rgb(0 0 0 / 0.6), 0 0 0 1px color-mix(in srgb, var(--ring) 70%, transparent), 0 0 0 4px color-mix(in srgb, var(--ring) 22%, transparent); }
+:root:root[data-gaya="glass"] .lbl { font-weight: 600; font-size: 0.75rem; text-transform: none; letter-spacing: 0; color: var(--muted-foreground); }
+:root:root[data-gaya="glass"] .select-hud:not(.tanggal-hud) { border: 1px solid var(--kaca-tepi); border-radius: 1.2rem; background: var(--kaca-dialog); -webkit-backdrop-filter: blur(28px) saturate(180%); backdrop-filter: blur(28px) saturate(180%); box-shadow: 0 24px 48px -20px var(--nm-gelap), inset 0 0 22px var(--kilau-dalam); }
+:root:root[data-gaya="glass"] [role="alertdialog"] { border: 1px solid var(--kaca-tepi); border-radius: 1.7rem; background: var(--kaca-dialog); -webkit-backdrop-filter: blur(32px) saturate(180%); backdrop-filter: blur(32px) saturate(180%); box-shadow: 0 30px 70px -24px var(--nm-gelap), inset 0 0 26px var(--kilau-dalam); }
+
+/* tabel */
+:root:root[data-gaya="glass"] :is(.tbl th, table thead th) { background: transparent; color: var(--muted-foreground); font-size: 0.75rem; font-weight: 600; text-transform: none; letter-spacing: 0.01em; border-bottom: 1px solid var(--garis); }
+:root:root[data-gaya="glass"] :is(.tbl td, table tbody td) { border-bottom: 1px solid var(--garis); }
+:root:root[data-gaya="glass"] .tbl { background: transparent; }
+:root:root[data-gaya="glass"] .tbl tbody tr:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
+:root:root[data-gaya="glass"] table thead th .text-primary { color: var(--primary-hover); }
+:root:root[data-gaya="glass"].dark table thead th .text-primary { color: var(--primary-soft-foreground); }
+
+/* lencana, tab, dan chip */
+:root:root[data-gaya="glass"] .badge { border: 0; border-radius: 9999px; font-weight: 600; font-size: 0.75rem; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent); }
+:root:root[data-gaya="glass"] .badge.bg-muted { background: var(--muted); color: var(--muted-foreground); }
+:root:root[data-gaya="glass"] .tab:not(.cetak *) { border: 0; border-radius: 9999px; font-weight: 600; color: var(--muted-foreground); background: transparent; }
+:root:root[data-gaya="glass"] .tab:hover:not(.cetak *) { background: color-mix(in srgb, var(--foreground) 7%, transparent); color: var(--foreground); }
+:root:root[data-gaya="glass"] :is(.tab-on, .tab-on:hover):not(.cetak *) { background: var(--card); color: var(--primary-hover); box-shadow: var(--nm-tenggelam-kecil); }
+:root:root[data-gaya="glass"].dark :is(.tab-on, .tab-on:hover):not(.cetak *) { color: var(--primary-soft-foreground); background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.22), 0 0 18px -6px var(--btn-glow); }
+
+/* sidebar: slate gelap yang timbul (terang), kaca bercahaya (gelap); menu aktif timbul */
+:root:root[data-gaya="glass"] .sidebar-bg { background: linear-gradient(185deg, #34536f, #253e56); border-right: 1px solid rgb(255 255 255 / 0.12); box-shadow: 12px 0 34px -18px rgb(14 32 54 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.1); }
+:root:root[data-gaya="glass"].dark .sidebar-bg { background: linear-gradient(160deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.04)); -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%); border-right: 1px solid var(--kaca-tepi); box-shadow: 12px 0 40px -26px var(--nm-gelap); }
+:root:root[data-gaya="glass"] .sidebar-bg :is(.text-white\/50, .text-white\/30, .text-white\/60, .text-white\/70) { color: rgb(255 255 255 / 0.43); }
+:root:root[data-gaya="glass"] .sidebar-bg .ring-1 { background: rgb(0 0 0 / 0.14); border: 0; border-radius: 1.2rem; box-shadow: inset 3px 3px 9px rgb(8 22 38 / 0.55), inset -2px -2px 6px rgb(255 255 255 / 0.07); }
+:root:root[data-gaya="glass"] .nav { border: 0; border-radius: 1rem; font-weight: 600; color: var(--sidebar-foreground); transform: none; }
+:root:root[data-gaya="glass"] .nav:hover { background: rgb(255 255 255 / 0.07); color: #fff; transform: none; box-shadow: 4px 4px 10px rgb(8 22 38 / 0.5), -3px -3px 8px rgb(255 255 255 / 0.06); }
+:root:root[data-gaya="glass"] :is(.nav-on, .nav-on:hover) { background: linear-gradient(145deg, #d2e2ec, #a9c2d2); color: #14293f; font-weight: 700; box-shadow: 6px 6px 14px rgb(8 22 38 / 0.55), -3px -3px 8px rgb(255 255 255 / 0.1), inset 0 1px 0 rgb(255 255 255 / 0.45); }
+:root:root[data-gaya="glass"].dark :is(.nav-on, .nav-on:hover) { background: linear-gradient(145deg, rgb(150 135 255 / 0.55), rgb(124 108 242 / 0.22)); color: #fff; box-shadow: 0 0 24px -4px var(--btn-glow), inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 0 0 1px rgb(255 255 255 / 0.22); }
+:root:root[data-gaya="glass"] .nav-on::before { display: none; }
+:root:root[data-gaya="glass"] :is(.nav-on svg, .nav-on:hover svg) { color: inherit; opacity: 1; }
+:root:root[data-gaya="glass"] .nav svg { opacity: 0.85; }
+
+/* header halaman */
+:root:root[data-gaya="glass"] :is(header.sticky, header:has(> h2), header:has(h2)) { background: color-mix(in srgb, var(--background) 45%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); border-bottom: 1px solid var(--garis); }
+:root:root[data-gaya="glass"] header h2 { text-transform: none; letter-spacing: -0.02em; font-weight: 700; background: linear-gradient(110deg, var(--judul-g1), var(--judul-g2) 55%, var(--judul-g3)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; }
+:root:root[data-gaya="glass"] header > div:first-child { border: 0; background: var(--card); color: var(--primary); border-radius: 1.1rem; box-shadow: var(--nm-timbul-kecil); }
+:root:root[data-gaya="glass"].dark header > div:first-child { color: var(--primary-soft-foreground); background: rgb(255 255 255 / 0.08); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), 0 0 0 1px rgb(255 255 255 / 0.16); }
+:root:root[data-gaya="glass"] header > span.font-mono { border: 0; background: var(--card); color: var(--muted-foreground); border-radius: 9999px; font-weight: 600; box-shadow: var(--nm-tenggelam-kecil); }
+
+/* progres dan grafik: jalur tenggelam; di mode gelap garis dan isi menyala seperti kaca holografis (cahaya lembut, bukan HUD) */
+:root:root[data-gaya="glass"] :is(.bg-muted.rounded-full, .bg-border.rounded-full, .bg-muted.overflow-hidden):not(.cetak *) { background: var(--muted); box-shadow: var(--nm-tenggelam-kecil); }
+:root:root[data-gaya="glass"] [role="img"] { background-image: repeating-linear-gradient(0deg, var(--garis) 0 1px, transparent 1px 25%); }
+:root:root[data-gaya="glass"]:not(.dark) svg[role="img"] path[stroke]:not([stroke="none"]) { filter: drop-shadow(0 4px 3px rgb(30 60 95 / 0.35)); }
+:root:root[data-gaya="glass"].dark svg[role="img"] path[stroke]:not([stroke="none"]) { filter: drop-shadow(0 0 5px rgb(140 125 255 / 0.75)); }
+:root:root[data-gaya="glass"].dark svg[role="img"] circle { filter: drop-shadow(0 0 4px rgb(140 125 255 / 0.8)); }
+:root:root[data-gaya="glass"].dark .h-full:is(.bg-primary, .bg-success, .bg-warning, .bg-danger) { box-shadow: 0 0 14px -2px currentColor; }
+:root:root[data-gaya="glass"].dark .h-full.bg-primary { background: linear-gradient(90deg, #22d3ee, #8b7cff 60%, #f472b6); }
+:root:root[data-gaya="glass"]:not(.dark) .h-full.bg-primary { background: linear-gradient(90deg, #3aa0ac, #2d8793); box-shadow: 0 2px 6px rgb(30 60 95 / 0.3); }
+
+/* warna shift ditulis langsung di komponen: dibuat lembut dan seragam */
+:root:root[data-gaya="glass"] [class*="bg-[#ffdd00]"]:not(.cetak *) { background: var(--warning-soft); color: var(--warning); box-shadow: none; }
+:root:root[data-gaya="glass"] [class*="bg-[#38e8d8]"]:not(.cetak *) { background: #cdeee9; color: #0b6a60; box-shadow: none; }
+:root:root[data-gaya="glass"].dark [class*="bg-[#38e8d8]"]:not(.cetak *) { background: #0f3330; color: #6fe0d3; }
+:root:root[data-gaya="glass"] [class*="shadow-[2px_2px_0_var(--edge)]"]:not(.cetak *) { box-shadow: none; }
+
+/* gerak: halus, hanya opacity/transform ringan, mati bila pengguna meminta gerakan dikurangi */
+@media (prefers-reduced-motion: no-preference) {
+  :root:root[data-gaya="glass"] :is(a, button, .btn, .btn2, .tab, .nav, .inp, .badge, .stat, .card, tr, td, th, [role="option"], [role="menuitem"], [role="menuitemradio"]) {
+    transition-property: background-color, border-color, color, box-shadow, opacity, transform, filter; transition-duration: 180ms; transition-timing-function: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  }
+  /* masuk 3D: halaman terangkat dari miring ke belakang, kartu angka berputar masuk bergantian (backwards: tidak menyisakan transform yang menggeser dialog fixed) */
+  :root:root[data-gaya="glass"] .rise { animation: kaca-naik 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; transform-origin: 50% 0; }
+  :root:root[data-gaya="glass"] .stat { animation: kaca-masuk 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  :root:root[data-gaya="glass"] .stat:nth-child(2) { animation-delay: 70ms; }
+  :root:root[data-gaya="glass"] .stat:nth-child(3) { animation-delay: 140ms; }
+  :root:root[data-gaya="glass"] .stat:nth-child(4) { animation-delay: 210ms; }
+  :root:root[data-gaya="glass"] .stat:nth-child(5) { animation-delay: 280ms; }
+  :root:root[data-gaya="glass"] .stat:nth-child(6) { animation-delay: 350ms; }
+  @keyframes kaca-naik { from { opacity: 0; transform: perspective(1100px) rotateX(-9deg) translateY(16px); } to { opacity: 1; transform: none; } }
+  @keyframes kaca-masuk { from { opacity: 0; transform: perspective(800px) rotateY(-18deg) translateX(-14px); } to { opacity: 1; transform: none; } }
+  :root:root[data-gaya="glass"] .geser-kanan { animation: lin-pindah-kanan 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+  :root:root[data-gaya="glass"] .geser-kiri { animation: lin-pindah-kiri 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+}
+/* tanpa dukungan blur, atau pengguna meminta transparansi dikurangi: permukaan jadi padat */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root:root[data-gaya="glass"] :is(.card, .stat, .select-hud, [role="alertdialog"]):not(.cetak *) { background: var(--card); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root:root[data-gaya="glass"] :is(.card, .stat, .sidebar-bg, .select-hud, [role="alertdialog"], header):not(.cetak *) { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  :root:root[data-gaya="glass"] :is(.card, .stat, .select-hud, [role="alertdialog"]):not(.cetak *) { background: var(--card); }
+}
+
+/* latar berlapis (lib.tsx membuat .kaca-latar): bola kaca di dua jarak, lapis dekat bergeser lebih jauh dari lapis jauh saat kursor bergerak = parallax kedalaman */
+.kaca-latar { display: none; }
+:root:root[data-gaya="glass"] .kaca-latar , :root:root[data-gaya="neumorphism"] .kaca-latar  { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.kaca-latar > i { position: absolute; inset: -90px; display: block; will-change: transform; }
+:root:root[data-gaya="glass"] .kaca-latar > .jauh , :root:root[data-gaya="neumorphism"] .kaca-latar > .jauh  {
+  filter: blur(1.5px); opacity: 0.8;
+  background:
+    radial-gradient(circle 52px at calc(14% - 56px) calc(62% - 58px), rgb(255 255 255 / 0.48), transparent 70%),
+    radial-gradient(circle 170px at 14% 62%, rgb(255 255 255 / 0.12) 0, rgb(45 150 165 / 0.38) 62%, rgb(30 95 125 / 0.5) 100%, transparent 101%),
+    radial-gradient(circle 36px at calc(78% - 38px) calc(22% - 40px), rgb(255 255 255 / 0.45), transparent 70%),
+    radial-gradient(circle 120px at 78% 22%, rgb(255 255 255 / 0.12) 0, rgb(160 150 235 / 0.4) 62%, rgb(110 100 200 / 0.5) 100%, transparent 101%);
+}
+:root:root[data-gaya="glass"] .kaca-latar > .dekat , :root:root[data-gaya="neumorphism"] .kaca-latar > .dekat  {
+  filter: drop-shadow(0 14px 14px rgb(20 40 70 / 0.3));
+  background:
+    radial-gradient(circle 20px at calc(90% - 20px) calc(70% - 22px), rgb(255 255 255 / 0.58), transparent 70%),
+    radial-gradient(circle 62px at 90% 70%, rgb(255 255 255 / 0.2) 0, rgb(120 215 200 / 0.5) 60%, rgb(50 140 160 / 0.6) 100%, transparent 101%),
+    radial-gradient(circle 13px at calc(30% - 13px) calc(92% - 14px), rgb(255 255 255 / 0.58), transparent 70%),
+    radial-gradient(circle 40px at 30% 92%, rgb(255 255 255 / 0.2) 0, rgb(255 190 150 / 0.5) 60%, rgb(220 110 150 / 0.6) 100%, transparent 101%);
+}
+:root:root[data-gaya="glass"].dark .kaca-latar > .jauh , :root:root[data-gaya="neumorphism"].dark .kaca-latar > .jauh  { opacity: 0.9; }
+:root:root[data-gaya="glass"].dark .kaca-latar > .dekat , :root:root[data-gaya="neumorphism"].dark .kaca-latar > .dekat  { filter: drop-shadow(0 16px 16px rgb(0 0 0 / 0.5)); }
+@media print { .kaca-latar { display: none !important; } }
+
+/* ═══ 3D di semua bagian (selain kartu angka): teks timbul, menu menonjol, tombol miring, lencana mengilap, tepi tebal ═══ */
+/* teks timbul: angka besar dan judul punya ketebalan (lapisan bayangan bertumpuk, cahaya dari kiri-atas) */
+:root:root[data-gaya="glass"] .stat b:not(.cetak *) { text-shadow: 0 1px 0 rgb(255 255 255 / 0.58), 0 2px 0 rgb(150 172 195 / 0.75), 0 3px 0 rgb(122 146 172 / 0.55), 0 7px 8px rgb(30 60 95 / 0.25); }
+:root:root[data-gaya="glass"].dark .stat b:not(.cetak *) { text-shadow: 0 1px 0 rgb(255 255 255 / 0.22), 0 2px 0 rgb(70 80 180 / 0.55), 0 3px 0 rgb(24 28 90 / 0.7), 0 8px 14px rgb(0 0 0 / 0.55); }
+:root:root[data-gaya="glass"] header h2:not(.cetak *) { filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.48)) drop-shadow(0 4px 3px rgb(30 60 95 / 0.28)); }
+:root:root[data-gaya="glass"].dark header h2:not(.cetak *) { filter: drop-shadow(0 2px 0 rgb(30 34 110 / 0.8)) drop-shadow(0 5px 8px rgb(0 0 0 / 0.5)); }
+:root:root[data-gaya="glass"] :is(.card, [role="alertdialog"]) :is(h2, h3):not(.cetak *) { text-shadow: 0 1px 0 rgb(255 255 255 / 0.48), 0 2px 3px rgb(30 60 95 / 0.18); }
+:root:root[data-gaya="glass"].dark :is(.card, [role="alertdialog"]) :is(h2, h3):not(.cetak *) { text-shadow: 0 1px 0 rgb(0 0 0 / 0.55), 0 2px 8px rgb(0 0 0 / 0.4); }
+
+/* panel samping dan bilah atas: lempeng bertebal */
+:root:root[data-gaya="glass"] .sidebar-bg { box-shadow: 1px 0 0 rgb(255 255 255 / 0.16), 3px 0 0 rgb(8 22 38 / 0.55), 6px 0 0 rgb(8 22 38 / 0.3), 16px 0 36px -14px rgb(14 32 54 / 0.7), inset 0 1px 0 rgb(255 255 255 / 0.12); }
+:root:root[data-gaya="glass"].dark .sidebar-bg { box-shadow: 1px 0 0 rgb(255 255 255 / 0.18), 3px 0 0 rgb(40 46 130 / 0.5), 6px 0 0 rgb(14 16 60 / 0.5), 16px 0 40px -22px var(--nm-gelap); }
+:root:root[data-gaya="glass"] :is(header.sticky, header:has(h2)):not(.cetak *) { box-shadow: 0 1px 0 rgb(255 255 255 / 0.36), 0 3px 0 rgb(150 172 195 / 0.35), 0 16px 26px -18px rgb(20 45 75 / 0.55); }
+:root:root[data-gaya="glass"].dark :is(header.sticky, header:has(h2)):not(.cetak *) { box-shadow: 0 1px 0 rgb(255 255 255 / 0.14), 0 3px 0 rgb(40 46 130 / 0.4), 0 16px 26px -18px rgb(0 0 0 / 0.7); }
+
+/* menu: item menonjol keluar dari panel saat disentuh dan saat aktif (perspektif dari sisi kiri) */
+:root:root[data-gaya="glass"] .nav:not(.cetak *) { transform-origin: 0 50%; }
+:root:root[data-gaya="glass"] .nav:hover:not(.nav-on):not(.cetak *) { transform: perspective(560px) translateX(5px) translateZ(12px) rotateY(-8deg); }
+:root:root[data-gaya="glass"] :is(.nav-on, .nav-on:hover):not(.cetak *) { transform: perspective(560px) translateX(4px) translateZ(16px) rotateY(-5deg); }
+
+/* tombol: condong ke belakang saat disentuh, ambles saat ditekan (menimpa aturan tombol di atas; urutan hover lalu active penting) */
+:root:root[data-gaya="glass"] .btn:hover:not(:disabled):not(.cetak *) { transform: perspective(520px) translateY(-2px) rotateX(9deg); }
+:root:root[data-gaya="glass"] .btn:active:not(:disabled):not(.cetak *) { transform: perspective(520px) translateY(4px) rotateX(-4deg); }
+:root:root[data-gaya="glass"] .btn2:hover:not(:disabled):not(.cetak *) { transform: perspective(520px) translateY(-1px) rotateX(7deg); }
+:root:root[data-gaya="glass"] .btn2:active:not(:disabled):not(.cetak *) { transform: perspective(520px) translateY(3px) rotateX(-3deg); }
+:root:root[data-gaya="glass"] :is(.btn, .btn2):not(.cetak *) { transform-origin: 50% 100%; }
+
+/* lencana mengilap, tab terangkat, baris tabel terangkat, bilah progres seperti tabung */
+:root:root[data-gaya="glass"] .badge:not(.cetak *) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -2px 3px rgb(0 0 0 / 0.1), inset 0 0 0 1px color-mix(in srgb, currentColor 20%, transparent), 0 2px 0 color-mix(in srgb, currentColor 28%, transparent), 0 6px 8px -4px color-mix(in srgb, currentColor 38%, transparent); }
+:root:root[data-gaya="glass"] .tab:hover:not(.tab-on):not(.cetak *) { transform: translateY(-1px); box-shadow: var(--tebal-kecil), inset 0 1px 0 rgb(255 255 255 / 0.32); }
+:root:root[data-gaya="glass"] :is(.tbl tbody tr, table tbody tr):hover td:not(.cetak *) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 0 rgb(30 60 95 / 0.14); }
+:root:root[data-gaya="glass"].dark :is(.tbl tbody tr, table tbody tr):hover td:not(.cetak *) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), inset 0 -1px 0 rgb(0 0 0 / 0.4); }
+:root:root[data-gaya="glass"] :is(.bg-muted.rounded-full, .bg-border.rounded-full, .bg-muted.overflow-hidden):not(.cetak *) > [class*="bg-"] { box-shadow: inset 0 2px 2px rgb(255 255 255 / 0.37), inset 0 -2px 3px rgb(0 0 0 / 0.2), 0 2px 4px rgb(0 0 0 / 0.18); }
+:root:root[data-gaya="glass"] [role="alertdialog"]:not(.cetak *) { box-shadow: var(--tebal), 0 28px 56px -22px var(--nm-gelap), var(--bevel), inset 0 0 24px var(--kilau-dalam); }
+
+/* tepi cahaya berputar saat kartu kecil disentuh (conic-gradient dengan sudut yang dianimasikan lewat @property) */
+@property --sudut { syntax: '<angle>'; initial-value: 0deg; inherits: false; }
+@keyframes kaca-putar { to { --sudut: 360deg; } }
+@media (prefers-reduced-motion: no-preference) {
+  :root:root[data-gaya="glass"] :is(.stat, .card)[data-tilt]:not(.cetak *)::before { background: conic-gradient(from var(--sudut), rgb(90 210 255 / 0.95), rgb(150 120 255 / 0.9), rgb(255 130 200 / 0.9), rgb(255 185 110 / 0.95), rgb(90 210 255 / 0.95)); opacity: 1; animation: kaca-putar 3.2s linear infinite; }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   GAYA 3D NEUMORPHISM + LIQUID GLASS (3D ACRYLIC / FROSTED GLASS)
+   Aktif bila <html data-gaya="neumorphism">
+   Menggabungkan tonjolan 3D taktil (soft shadow + inset bevel) dengan
+   permukaan kaca cair (backdrop-filter blur, kilap diagonal, & bias cahaya orb).
+   ════════════════════════════════════════════════════════════════ */
+
+:root[data-gaya="neumorphism"] {
+  color-scheme: light;
+  --background: #a9bbca;
+  --foreground: #0f172a;
+  --card: #dfe6f1;
+  --muted: rgba(201, 210, 223, 0.65);
+  --muted-foreground: #475569;
+  --border: rgba(255, 255, 255, 0.54);
+  --input: transparent;
+  --edge: transparent;
+  --edge-primary: transparent;
+  --ring: #0d9488;
+
+  --primary: #0f766e;
+  --primary-hover: #0d9488;
+  --primary-active: #115e59;
+  --primary-foreground: #ffffff;
+  --primary-soft: rgba(204, 251, 241, 0.65);
+  --primary-soft-foreground: #0f766e;
+
+  --danger: #e11d48;
+  --danger-soft: rgba(237, 212, 214, 0.65);
+  --warning: #d97706;
+  --warning-soft: rgba(254, 243, 199, 0.65);
+  --success: #059669;
+  --success-soft: rgba(209, 250, 229, 0.65);
+
+  --sidebar: rgba(20, 39, 71, 0.88);
+  --sidebar-foreground: #cbd5e1;
+
+  /* Pencahayaan 3D + Kilau Kaca Cair */
+  --neu-shadow-dark: rgba(104, 124, 156, 0.62);
+  --neu-shadow-ambient: rgba(15, 23, 42, 0.08);
+  --neu-shadow-light: rgba(255, 255, 255, 0.32);
+
+  /* Efek Kaca Tebal 3D (Luar timbul + Tepi kaca memantul + Cahaya dalam) */
+  --glass-3d-extrude:
+    12px 14px 28px -4px var(--neu-shadow-dark),
+    -8px -8px 20px var(--neu-shadow-light),
+    inset 2px 2px 3px rgba(255, 255, 255, 0.42),
+    inset -2px -2px 5px rgba(148, 163, 184, 0.25),
+    inset 0 0 18px rgba(255, 255, 255, 0.2);
+
+  --glass-3d-sm:
+    5px 6px 14px var(--neu-shadow-dark),
+    -4px -4px 10px var(--neu-shadow-light),
+    inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.58);
+
+  /* Cekungan Kaca (Debossed Frosted Well) */
+  --glass-3d-inset:
+    inset 4px 4px 10px rgba(130, 148, 175, 0.5),
+    inset -4px -4px 10px rgba(255, 255, 255, 0.59),
+    0 1px 0 rgba(255, 255, 255, 0.51);
+
+  --card-radius: 1.5rem;
+  --control-radius: 0.95rem;
+}
+
+/* Dark Mode: Dark Liquid Glass + 3D Depth */
+:root.dark[data-gaya="neumorphism"] {
+  color-scheme: dark;
+  --background: #0e1420;
+  --foreground: #f8fafc;
+  --card: #1a2334;
+  --muted: rgba(17, 23, 36, 0.65);
+  --muted-foreground: #94a3b8;
+  --border: rgba(255, 255, 255, 0.16);
+  --primary: #2dd4bf;
+  --primary-hover: #5eead4;
+  --primary-active: #14b8a6;
+  --primary-foreground: #0f172a;
+  --primary-soft: rgba(19, 46, 53, 0.65);
+  --primary-soft-foreground: #5eead4;
+  --sidebar: rgba(12, 18, 30, 0.85);
+
+  --neu-shadow-dark: rgba(0, 2, 8, 0.95);
+  --neu-shadow-ambient: rgba(0, 0, 0, 0.55);
+  --neu-shadow-light: rgba(94, 234, 212, 0.08);
+
+  --glass-3d-extrude:
+    14px 16px 32px -4px var(--neu-shadow-dark),
+    -6px -6px 18px rgba(56, 72, 102, 0.22),
+    inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.24),
+    inset -2px -2px 5px rgba(0, 0, 0, 0.5),
+    inset 0 0 20px rgba(45, 212, 191, 0.05);
+
+  --glass-3d-sm:
+    6px 6px 14px var(--neu-shadow-dark),
+    -4px -4px 10px rgba(56, 72, 102, 0.2),
+    inset 1px 1px 1.5px rgba(255, 255, 255, 0.2);
+
+  --glass-3d-inset:
+    inset 5px 5px 10px rgba(3, 6, 12, 0.88),
+    inset -4px -4px 10px rgba(56, 72, 102, 0.25);
+}
+
+/* 1. Kanvas dengan Orb Cahaya Lembut (Wajib ada supaya efek Liquid Glass membiaskan warna!) */
+:root[data-gaya="neumorphism"] body {
+  background-color: #d6e0ee;
+  background-image:
+    radial-gradient(36rem 36rem at 82% 14%, rgba(139, 92, 246, 0.26), transparent 62%),
+    radial-gradient(32rem 32rem at 24% 26%, rgba(20, 184, 166, 0.24), transparent 60%),
+    radial-gradient(42rem 34rem at 68% 85%, rgba(56, 189, 248, 0.22), transparent 65%),
+    radial-gradient(28rem 28rem at 12% 88%, rgba(244, 114, 182, 0.16), transparent 60%);
+  background-attachment: fixed;
+}
+
+:root.dark[data-gaya="neumorphism"] body {
+  background-color: #0b101b;
+  background-image:
+    radial-gradient(38rem 38rem at 82% 14%, rgba(124, 58, 237, 0.28), transparent 62%),
+    radial-gradient(34rem 34rem at 22% 25%, rgba(20, 184, 166, 0.22), transparent 60%),
+    radial-gradient(44rem 34rem at 70% 88%, rgba(14, 165, 233, 0.2), transparent 65%);
+  background-attachment: fixed;
+}
+
+/* 2. Kartu Utama & Kartu KPI: Kaca Cair 3D (Liquid Glass + Specular Diagonal Sheen) */
+:root[data-gaya="neumorphism"] :is(.card, .stat) {
+  position: relative;
+  isolation: isolate; /* kilap ::before diletakkan di belakang isi, di atas latar kartu */
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.3) 0%,
+    rgba(255, 255, 255, 0.2) 48%,
+    rgba(208, 213, 218, 0.58) 100%
+  );
+  backdrop-filter: blur(22px) saturate(1.65);
+  -webkit-backdrop-filter: blur(22px) saturate(1.65);
+  border: 1.5px solid var(--border);
+  border-radius: var(--card-radius);
+  box-shadow: var(--glass-3d-extrude);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+
+:root.dark[data-gaya="neumorphism"] :is(.card, .stat) {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.14) 0%,
+    rgba(255, 255, 255, 0.04) 50%,
+    rgba(255, 255, 255, 0.09) 100%
+  );
+}
+
+/* Kilap cahaya cair (Liquid Sheen) melintas diagonal di permukaan kaca */
+:root[data-gaya="neumorphism"] :is(.card:not(:has(.absolute)), .stat)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.06) 28%,
+    transparent 52%
+  );
+  pointer-events: none;
+  z-index: -1;
+  border-radius: inherit;
+}
+
+:root.dark[data-gaya="neumorphism"] :is(.card:not(:has(.absolute)), .stat)::before {
+  background: linear-gradient(
+    118deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.03) 30%,
+    transparent 52%
+  );
+}
+
+/* Variasi Bias Warna Kaca Cair per Kartu KPI */
+:root:not(.dark)[data-gaya="neumorphism"] .stat:nth-child(4n+1) {
+  background: linear-gradient(135deg, rgba(204, 251, 241, 0.72), rgba(255, 255, 255, 0.42));
+}
+:root:not(.dark)[data-gaya="neumorphism"] .stat:nth-child(4n+2) {
+  background: linear-gradient(135deg, rgba(219, 234, 254, 0.72), rgba(255, 255, 255, 0.42));
+}
+:root:not(.dark)[data-gaya="neumorphism"] .stat:nth-child(4n+3) {
+  background: linear-gradient(135deg, rgba(237, 233, 254, 0.72), rgba(255, 255, 255, 0.42));
+}
+:root:not(.dark)[data-gaya="neumorphism"] .stat:nth-child(4n+4) {
+  background: linear-gradient(135deg, rgba(255, 228, 230, 0.72), rgba(255, 255, 255, 0.42));
+}
+
+:root.dark[data-gaya="neumorphism"] .stat:nth-child(4n+1) {
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.22), rgba(255, 255, 255, 0.04));
+}
+:root.dark[data-gaya="neumorphism"] .stat:nth-child(4n+2) {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.2), rgba(255, 255, 255, 0.04));
+}
+:root.dark[data-gaya="neumorphism"] .stat:nth-child(4n+3) {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.22), rgba(255, 255, 255, 0.04));
+}
+:root.dark[data-gaya="neumorphism"] .stat:nth-child(4n+4) {
+  background: linear-gradient(135deg, rgba(244, 63, 94, 0.2), rgba(255, 255, 255, 0.04));
+}
+
+:root[data-gaya="neumorphism"] .stat:hover {
+  transform: translateY(-4px);
+  box-shadow:
+    16px 18px 34px -4px var(--neu-shadow-dark),
+    -10px -10px 24px var(--neu-shadow-light),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.62),
+    inset 0 0 24px rgba(255, 255, 255, 0.43);
+}
+
+:root[data-gaya="neumorphism"] :is(.card, .stat)[data-tilt] {
+  transform: perspective(850px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px);
+  transition: transform 70ms ease-out, box-shadow 200ms ease;
+}
+
+:root[data-gaya="neumorphism"] .stat b {
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-shadow: 0 1px 1px rgba(255, 255, 255, 0.58);
+}
+:root.dark[data-gaya="neumorphism"] .stat b {
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+
+/* 3. Tetesan Kaca (Liquid Droplet) untuk Wadah Ikon KPI */
+:root[data-gaya="neumorphism"] .stat > div:first-child {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.54), rgba(255, 255, 255, 0.29));
+  backdrop-filter: blur(12px);
+  border: 1.5px solid rgba(255, 255, 255, 0.61);
+  border-radius: 1.125rem;
+  box-shadow: var(--glass-3d-sm);
+}
+:root.dark[data-gaya="neumorphism"] .stat > div:first-child {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* 4. Elemen Cekung Kaca (Frosted Recessed Wells: Input, Select, Badge) */
+:root[data-gaya="neumorphism"] .inp {
+  background: rgba(201, 210, 223, 0.45);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: var(--control-radius);
+  box-shadow: var(--glass-3d-inset);
+}
+:root.dark[data-gaya="neumorphism"] .inp {
+  background: rgba(10, 15, 26, 0.55);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+:root[data-gaya="neumorphism"] .inp:focus {
+  border-color: var(--primary);
+  box-shadow: var(--glass-3d-inset), 0 0 0 3px color-mix(in srgb, var(--primary) 24%, transparent);
+}
+
+:root[data-gaya="neumorphism"] .badge {
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 9999px;
+  box-shadow: var(--glass-3d-inset);
+}
+
+/* 5. Tombol Gel Kaca 3D (Liquid Gel Buttons) */
+:root[data-gaya="neumorphism"] .btn {
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.92), rgba(13, 148, 136, 0.98));
+  backdrop-filter: blur(12px);
+  color: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.43);
+  border-radius: var(--control-radius);
+  box-shadow:
+    6px 8px 16px rgba(15, 118, 110, 0.35),
+    -3px -3px 10px var(--neu-shadow-light),
+    inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.48);
+}
+
+:root[data-gaya="neumorphism"] .btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: inset 4px 4px 8px rgba(7, 65, 60, 0.65), inset -2px -2px 6px rgba(255, 255, 255, 0.24);
+}
+
+:root[data-gaya="neumorphism"] .btn2 {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.46), rgba(255, 255, 255, 0.29));
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.54);
+  border-radius: var(--control-radius);
+  box-shadow: var(--glass-3d-sm);
+}
+:root.dark[data-gaya="neumorphism"] .btn2 {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+:root[data-gaya="neumorphism"] .btn2:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: var(--glass-3d-inset);
+}
+
+:root[data-gaya="neumorphism"] .tab {
+  border: 1px solid transparent;
+  border-radius: var(--control-radius);
+}
+
+:root[data-gaya="neumorphism"] .tab-on,
+:root[data-gaya="neumorphism"] .tab-on:hover {
+  background: rgba(255, 255, 255, 0.43);
+  backdrop-filter: blur(12px);
+  border-color: rgba(255, 255, 255, 0.54);
+  color: var(--primary);
+  box-shadow: var(--glass-3d-inset);
+}
+
+/* 6. Header Kaca & Sidebar Smoked Glass 3D */
+:root[data-gaya="neumorphism"] header.sticky,
+:root[data-gaya="neumorphism"] header:has(h2) {
+  background: rgba(205, 213, 225, 0.62);
+  backdrop-filter: blur(22px) saturate(1.6);
+  -webkit-backdrop-filter: blur(22px) saturate(1.6);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.51);
+  box-shadow: 0 6px 20px -6px var(--neu-shadow-dark);
+}
+:root.dark[data-gaya="neumorphism"] header.sticky,
+:root.dark[data-gaya="neumorphism"] header:has(h2) {
+  background: rgba(14, 20, 32, 0.65);
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+:root[data-gaya="neumorphism"] header > div:first-child,
+:root[data-gaya="neumorphism"] header > span.font-mono {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.31));
+  backdrop-filter: blur(14px);
+  color: var(--foreground);
+  border: 1px solid rgba(255, 255, 255, 0.58);
+  border-radius: var(--control-radius);
+  box-shadow: var(--glass-3d-sm);
+}
+:root.dark[data-gaya="neumorphism"] header > div:first-child,
+:root.dark[data-gaya="neumorphism"] header > span.font-mono {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+:root[data-gaya="neumorphism"] .sidebar-bg {
+  background: linear-gradient(165deg, rgba(26, 50, 88, 0.92), rgba(15, 31, 58, 0.96));
+  backdrop-filter: blur(20px);
+  border-right: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 8px 0 28px rgba(15, 23, 42, 0.35);
+}
+
+:root[data-gaya="neumorphism"] .nav {
+  border: 0; /* tanpa border: 1px per item menambah tinggi dan membuat daftar menu meluap */
+  border-radius: 0.9rem;
+  color: #cbd5e1;
+}
+
+:root[data-gaya="neumorphism"] .nav:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14), 4px 4px 10px rgba(8, 16, 32, 0.6), -2px -2px 8px rgba(72, 114, 178, 0.25);
+}
+
+:root[data-gaya="neumorphism"] .nav-on,
+:root[data-gaya="neumorphism"] .nav-on:hover {
+  background: rgba(15, 30, 56, 0.72);
+  color: #5eead4;
+  box-shadow: inset 0 0 0 1px rgba(94, 234, 212, 0.35), inset 4px 4px 9px rgba(6, 12, 24, 0.85), inset -3px -3px 7px rgba(62, 104, 168, 0.3);
+}
+
+:root[data-gaya="neumorphism"] .nav-on svg {
+  color: #5eead4;
+}
+
+/* 7. Wadah Kaca Cekung untuk Grafik (Tren 14 Hari) */
+:root[data-gaya="neumorphism"] .card svg[role="img"] {
+  background: rgba(201, 210, 223, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 1rem;
+  padding: 6px;
+  box-shadow: var(--glass-3d-inset);
+}
+:root.dark[data-gaya="neumorphism"] .card svg[role="img"] {
+  background: rgba(10, 15, 26, 0.5);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+:root[data-gaya="neumorphism"] .card svg[role="img"] path,
+:root[data-gaya="neumorphism"] .card svg[role="img"] polyline {
+  filter: drop-shadow(0px 6px 5px rgba(15, 118, 110, 0.42));
+}
+
+/* 8. Tabel & Dropdown Kaca Cair */
+:root[data-gaya="neumorphism"] table thead th,
+:root[data-gaya="neumorphism"] .tbl th {
+  background: rgba(201, 210, 223, 0.55);
+  backdrop-filter: blur(10px);
+  color: var(--foreground);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.48);
+  box-shadow: var(--glass-3d-inset);
+}
+
+:root[data-gaya="neumorphism"] .tbl td,
+:root[data-gaya="neumorphism"] table tbody td {
+  border-bottom: 1px solid rgba(136, 154, 178, 0.25);
+}
+
+:root[data-gaya="neumorphism"] .tbl tbody tr:hover {
+  background: rgba(255, 255, 255, 0.37);
+}
+
+:root[data-gaya="neumorphism"] .select-hud {
+  background: rgba(255, 255, 255, 0.5);
+  backdrop-filter: blur(24px) saturate(1.7);
+  border: 1.5px solid rgba(255, 255, 255, 0.59);
+  box-shadow: var(--glass-3d-extrude);
+}
+:root.dark[data-gaya="neumorphism"] .select-hud {
+  background: rgba(20, 28, 44, 0.82);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+:root[data-gaya="neumorphism"] .sidebar-bg * { scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / 0.23) transparent; }
+
+/* ═══ 3D NEUMORPHISM + LIQUID GLASS dengan efek 3D tema Glass: ketebalan lempeng, lapisan Z, kilau kursor, menu menonjol, tombol condong, parallax latar ═══ */
+:root[data-gaya="neumorphism"] {
+  --tebal: 0 1px 0 rgb(255 255 255 / 0.58), 0 2px 0 rgb(176 192 214 / 0.9), 0 3px 0 rgb(128 148 178 / 0.9), 0 4px 0 rgb(100 120 152 / 0.85), 0 5px 0 rgb(80 100 132 / 0.65);
+  --tebal-kecil: 0 2px 0 rgb(128 148 178 / 0.9), 0 3px 0 rgb(98 118 150 / 0.8);
+  --btn-tebal: #0a5a53;
+}
+:root.dark[data-gaya="neumorphism"] {
+  --tebal: 0 1px 0 rgb(255 255 255 / 0.14), 0 2px 0 rgb(30 40 64 / 0.9), 0 3px 0 rgb(10 14 26 / 0.97), 0 4px 0 rgb(3 5 10 / 0.97), 0 5px 0 rgb(0 0 0 / 0.9);
+  --tebal-kecil: 0 2px 0 rgb(14 20 34 / 0.9), 0 3px 0 rgb(5 8 14 / 0.9);
+  --btn-tebal: #0a5c55;
+}
+/* kartu: tepi tebal + bayangan kaca */
+:root:root[data-gaya="neumorphism"] :is(.card, .stat):not(.cetak *) { box-shadow: var(--tebal), var(--glass-3d-extrude); }
+:root:root[data-gaya="neumorphism"] .stat:hover:not(.cetak *) { box-shadow: var(--tebal), 16px 18px 34px -4px var(--neu-shadow-dark), -10px -10px 24px var(--neu-shadow-light), inset 2px 2px 4px rgba(255, 255, 255, 0.62), inset 0 0 24px rgba(255, 255, 255, 0.36); }
+/* kemiringan 3D lebih dalam + kilau pantulan di titik kursor (posisi --mx/--my dari lib.tsx) */
+:root:root[data-gaya="neumorphism"] :is(.card, .stat)[data-tilt]:not(.cetak *) { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-6px) scale(1.02); }
+:root:root[data-gaya="neumorphism"] :is(.stat, .card:not(:has(.absolute)))[data-tilt]:not(.cetak *)::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.4), rgb(255 255 255 / 0.12) 32%, transparent 55%); }
+:root:root[data-gaya="neumorphism"].dark :is(.stat, .card:not(:has(.absolute)))[data-tilt]:not(.cetak *)::after { background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.22), rgb(255 255 255 / 0.05) 32%, transparent 55%); }
+/* lapisan kedalaman: ikon, angka, dan label di sumbu Z berbeda (backdrop-filter dimatikan di .stat karena memaksa transform-style flat) */
+:root:root[data-gaya="neumorphism"] .stat:not(.cetak *) { transform-style: preserve-3d; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:root:root[data-gaya="neumorphism"] .stat > *:not(.cetak *) { transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 200ms; }
+:root:root[data-gaya="neumorphism"] .stat[data-tilt] > :first-child:not(:last-child):not(.cetak *) { transform: translateZ(54px); }
+:root:root[data-gaya="neumorphism"] .stat[data-tilt] > :last-child:not(.cetak *) { transform: translateZ(30px); }
+/* teks timbul */
+:root:root[data-gaya="neumorphism"] .stat b:not(.cetak *) { text-shadow: 0 1px 0 rgb(255 255 255 / 0.61), 0 2px 0 rgb(176 192 214 / 0.8), 0 3px 0 rgb(148 166 192 / 0.55), 0 7px 8px rgb(15 23 42 / 0.2); }
+:root:root[data-gaya="neumorphism"].dark .stat b:not(.cetak *) { text-shadow: 0 1px 0 rgb(255 255 255 / 0.2), 0 2px 0 rgb(30 40 64 / 0.9), 0 3px 0 rgb(8 12 20 / 0.9), 0 8px 14px rgb(0 0 0 / 0.55); }
+:root:root[data-gaya="neumorphism"] header h2:not(.cetak *) { text-shadow: 0 1px 0 rgb(255 255 255 / 0.58), 0 2px 3px rgb(15 23 42 / 0.2); }
+:root:root[data-gaya="neumorphism"].dark header h2:not(.cetak *) { text-shadow: 0 2px 0 rgb(8 12 20 / 0.9), 0 5px 8px rgb(0 0 0 / 0.5); }
+/* panel samping dan bilah atas: lempeng bertebal */
+:root:root[data-gaya="neumorphism"] .sidebar-bg { box-shadow: 1px 0 0 rgb(255 255 255 / 0.16), 3px 0 0 rgb(6 12 24 / 0.6), 6px 0 0 rgb(6 12 24 / 0.3), 16px 0 36px -14px rgb(15 23 42 / 0.55); }
+:root:root[data-gaya="neumorphism"] :is(header.sticky, header:has(h2)):not(.cetak *) { box-shadow: 0 1px 0 rgb(255 255 255 / 0.36), 0 3px 0 rgb(148 166 192 / 0.35), 0 16px 26px -18px var(--neu-shadow-dark); }
+:root:root[data-gaya="neumorphism"].dark :is(header.sticky, header:has(h2)):not(.cetak *) { box-shadow: 0 1px 0 rgb(255 255 255 / 0.1), 0 3px 0 rgb(14 20 34 / 0.8), 0 16px 26px -18px rgb(0 0 0 / 0.7); }
+/* menu menonjol dengan perspektif dari kiri */
+:root:root[data-gaya="neumorphism"] .nav:not(.cetak *) { transform-origin: 0 50%; transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1), background 150ms, box-shadow 150ms; }
+:root:root[data-gaya="neumorphism"] .nav:hover:not(.nav-on):not(.cetak *) { transform: perspective(560px) translateX(5px) translateZ(12px) rotateY(-8deg); }
+:root:root[data-gaya="neumorphism"] :is(.nav-on, .nav-on:hover):not(.cetak *) { transform: perspective(560px) translateX(4px) translateZ(16px) rotateY(-5deg); }
+/* tombol: tepi tebal, condong saat disentuh, ambles saat ditekan */
+:root:root[data-gaya="neumorphism"] .btn:not(.cetak *) { transform-origin: 50% 100%; box-shadow: 0 4px 0 var(--btn-tebal), 6px 10px 16px rgba(15, 118, 110, 0.35), -3px -3px 10px var(--neu-shadow-light), inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.48); }
+:root:root[data-gaya="neumorphism"] .btn:hover:not(:disabled):not(.cetak *) { transform: perspective(520px) translateY(-2px) rotateX(9deg); box-shadow: 0 6px 0 var(--btn-tebal), 8px 14px 20px rgba(15, 118, 110, 0.38), -3px -3px 10px var(--neu-shadow-light), inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.48); }
+:root:root[data-gaya="neumorphism"] .btn:active:not(:disabled):not(.cetak *) { transform: perspective(520px) translateY(4px) rotateX(-4deg); box-shadow: 0 0 0 var(--btn-tebal), inset 4px 4px 8px rgba(7, 65, 60, 0.65), inset -2px -2px 6px rgba(255, 255, 255, 0.24); }
+:root:root[data-gaya="neumorphism"] .btn2:not(.cetak *) { transform-origin: 50% 100%; box-shadow: var(--tebal-kecil), var(--glass-3d-sm); }
+:root:root[data-gaya="neumorphism"] .btn2:hover:not(:disabled):not(.cetak *) { transform: perspective(520px) translateY(-1px) rotateX(7deg); }
+:root:root[data-gaya="neumorphism"] .btn2:active:not(:disabled):not(.cetak *) { transform: perspective(520px) translateY(3px) rotateX(-3deg); box-shadow: var(--glass-3d-inset); }
+:root:root[data-gaya="neumorphism"] .tab:hover:not(.tab-on):not(.cetak *) { transform: translateY(-1px); box-shadow: var(--tebal-kecil); }
+:root:root[data-gaya="neumorphism"] :is(.tbl tbody tr, table tbody tr):hover td:not(.cetak *) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 0 rgb(30 60 95 / 0.14); }
+:root:root[data-gaya="neumorphism"] :is(.bg-muted.rounded-full, .bg-border.rounded-full, .bg-muted.overflow-hidden):not(.cetak *) > [class*="bg-"] { box-shadow: inset 0 2px 2px rgb(255 255 255 / 0.37), inset 0 -2px 3px rgb(0 0 0 / 0.2), 0 2px 4px rgb(0 0 0 / 0.18); }
+:root:root[data-gaya="neumorphism"] [role="alertdialog"]:not(.cetak *) { box-shadow: var(--tebal), var(--glass-3d-extrude); }
+/* animasi masuk 3D (halaman terangkat, kartu angka berputar masuk bergantian) */
+@media (prefers-reduced-motion: no-preference) {
+  :root:root[data-gaya="neumorphism"] .rise { animation: kaca-naik 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; transform-origin: 50% 0; }
+  :root:root[data-gaya="neumorphism"] .stat { animation: kaca-masuk 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+  :root:root[data-gaya="neumorphism"] .stat:nth-child(2) { animation-delay: 70ms; }
+  :root:root[data-gaya="neumorphism"] .stat:nth-child(3) { animation-delay: 140ms; }
+  :root:root[data-gaya="neumorphism"] .stat:nth-child(4) { animation-delay: 210ms; }
+  :root:root[data-gaya="neumorphism"] .stat:nth-child(5) { animation-delay: 280ms; }
+  :root:root[data-gaya="neumorphism"] .stat:nth-child(6) { animation-delay: 350ms; }
+}
+
+/* tipografi 3D Neumorphism: Plus Jakarta Sans bobot 600-700 tanpa huruf kapital (sama dengan Glass); font Neo terlalu lebar dan tebal untuk permukaan kaca */
+:root[data-gaya="neumorphism"] { --font-glass: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+:root:root[data-gaya="neumorphism"] body { letter-spacing: -0.003em; }
+:root:root[data-gaya="neumorphism"] :is(h1, h2, h3) { font-family: var(--font-glass); font-weight: 700; letter-spacing: -0.02em; text-transform: none; }
+:root:root[data-gaya="neumorphism"] :is(.font-mono, .stat b, .lbl, .tbl th, table thead th, .btn, .btn2, .badge, .tab, .nav) { font-family: var(--font-glass); }
+:root:root[data-gaya="neumorphism"] :is(.font-mono, .tbl td, table tbody td, .stat b) { font-variant-numeric: tabular-nums; }
+:root:root[data-gaya="neumorphism"] .stat b { font-weight: 700; letter-spacing: -0.02em; }
+:root:root[data-gaya="neumorphism"] :is(.btn, .btn2) { font-weight: 600; }
+:root:root[data-gaya="neumorphism"] .lbl { font-weight: 600; font-size: 0.75rem; text-transform: none; letter-spacing: 0; color: var(--muted-foreground); }
+:root:root[data-gaya="neumorphism"] :is(.tbl th, table thead th) { color: var(--muted-foreground); font-size: 0.75rem; font-weight: 600; text-transform: none; letter-spacing: 0.01em; }
+:root:root[data-gaya="neumorphism"] .badge { font-weight: 600; font-size: 0.75rem; }
+:root:root[data-gaya="neumorphism"] .tab { font-weight: 600; }
+:root:root[data-gaya="neumorphism"] .nav { font-weight: 600; }
+:root:root[data-gaya="neumorphism"] :is(.nav-on, .nav-on:hover) { font-weight: 700; }
+:root:root[data-gaya="neumorphism"] header h2 { text-transform: none; letter-spacing: -0.02em; font-weight: 700; }
+:root:root[data-gaya="neumorphism"] header > span.font-mono { font-weight: 600; }
+:root:root[data-gaya="neumorphism"] .sidebar-bg .ring-1 { background: rgb(0 0 0 / 0.14); border: 0; border-radius: 1.2rem; box-shadow: inset 3px 3px 9px rgb(8 22 38 / 0.55), inset -2px -2px 6px rgb(255 255 255 / 0.07); }
+
+/* ═══ Pelengkap 3D untuk Glass dan 3D Neumorphism: menu samping timbul, pil shift mengilap dengan warna selaras, tab aktif gelap terbaca ═══ */
+/* menu samping: setiap item seperti tombol timbul (tepi tebal gelap di bawah, kilau tipis di atas) */
+:root:root[data-gaya="glass"] .sidebar-bg .nav:not(.nav-on):not(.cetak *),
+:root:root[data-gaya="neumorphism"] .sidebar-bg .nav:not(.nav-on):not(.cetak *) { background: linear-gradient(145deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.02)); box-shadow: 0 2px 0 rgb(6 14 26 / 0.55), 3px 5px 10px -3px rgb(6 14 26 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.13); }
+:root:root[data-gaya="glass"] .sidebar-bg .nav:hover:not(.nav-on):not(.cetak *),
+:root:root[data-gaya="neumorphism"] .sidebar-bg .nav:hover:not(.nav-on):not(.cetak *) { background: linear-gradient(145deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05)); box-shadow: 0 3px 0 rgb(6 14 26 / 0.6), 5px 8px 14px -3px rgb(6 14 26 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.2); }
+:root:root[data-gaya="glass"]:not(.dark) .sidebar-bg .nav-on:not(.cetak *) { box-shadow: 0 3px 0 #7f9cb3, 6px 8px 14px -2px rgb(8 22 38 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.7); }
+:root:root[data-gaya="neumorphism"] .sidebar-bg .nav-on:not(.cetak *) { box-shadow: inset 0 0 0 1px rgba(94, 234, 212, 0.4), 0 0 20px -4px rgba(45, 212, 191, 0.55), inset 4px 4px 9px rgba(6, 12, 24, 0.85), inset -3px -3px 7px rgba(62, 104, 168, 0.3); }
+
+/* pil shift (Pagi kuning, Middle cyan, Siang hijau-teal): neon bawaan Neo diganti permen kaca dengan warna selaras, tebal 3D */
+:root:root[data-gaya="glass"] [class*="bg-[#ffdd00]"]:not(.cetak *),
+:root:root[data-gaya="neumorphism"] [class*="bg-[#ffdd00]"]:not(.cetak *) { background: linear-gradient(165deg, #ffe9a3, #f3b73a) !important; color: #5b3a00 !important; border: 0 !important; border-radius: 9999px !important; box-shadow: 0 3px 0 #c58a14, 0 8px 12px -4px rgb(197 138 20 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.45), inset 0 -2px 3px rgb(160 100 0 / 0.18) !important; }
+:root:root[data-gaya="glass"] [class*="bg-[#38e8d8]"]:not(.cetak *),
+:root:root[data-gaya="neumorphism"] [class*="bg-[#38e8d8]"]:not(.cetak *) { background: linear-gradient(165deg, #c4dffd, #62a8f0) !important; color: #0a2a55 !important; border: 0 !important; border-radius: 9999px !important; box-shadow: 0 3px 0 #2f6fb8, 0 8px 12px -4px rgb(47 111 184 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 3px rgb(10 50 110 / 0.16) !important; }
+:root:root[data-gaya="glass"] .inline-flex.rounded-lg.border.font-bold.bg-primary:not(.cetak *),
+:root:root[data-gaya="neumorphism"] .inline-flex.rounded-lg.border.font-bold.bg-primary:not(.cetak *) { background: linear-gradient(165deg, color-mix(in srgb, var(--primary) 78%, #fff), var(--primary)) !important; border: 0 !important; border-radius: 9999px !important; box-shadow: 0 3px 0 color-mix(in srgb, var(--primary) 60%, #000), 0 8px 12px -4px color-mix(in srgb, var(--primary) 60%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.32), inset 0 -2px 3px rgb(0 0 0 / 0.15) !important; }
+:root:root[data-gaya="glass"] .inline-flex.rounded-lg.border.font-bold.bg-card:not(.cetak *),
+:root:root[data-gaya="neumorphism"] .inline-flex.rounded-lg.border.font-bold.bg-card:not(.cetak *) { background: linear-gradient(165deg, rgb(255 255 255 / 0.48), rgb(255 255 255 / 0.29)) !important; border: 0 !important; border-radius: 9999px !important; box-shadow: 0 2px 0 rgb(148 166 192 / 0.8), 0 6px 10px -4px rgb(30 60 95 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.58) !important; }
+:root:root[data-gaya="glass"].dark .inline-flex.rounded-lg.border.font-bold.bg-card:not(.cetak *),
+:root:root[data-gaya="neumorphism"].dark .inline-flex.rounded-lg.border.font-bold.bg-card:not(.cetak *) { background: linear-gradient(165deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05)) !important; box-shadow: 0 2px 0 rgb(8 12 24 / 0.8), 0 6px 10px -4px rgb(0 0 0 / 0.5), inset 0 1px 0 rgb(255 255 255 / 0.3) !important; }
+:root:root[data-gaya="glass"] button.inline-flex.rounded-lg.border.font-bold:hover:not(.cetak *),
+:root:root[data-gaya="neumorphism"] button.inline-flex.rounded-lg.border.font-bold:hover:not(.cetak *) { transform: translateY(-2px) scale(1.04); }
+
+/* tab aktif di mode gelap (3D Neumorphism): latar kaca gelap dengan teks terang, bukan latar putih bertulisan teal */
+:root.dark[data-gaya="neumorphism"] .tab-on,
+:root.dark[data-gaya="neumorphism"] .tab-on:hover { background: linear-gradient(160deg, rgb(94 234 212 / 0.2), rgb(94 234 212 / 0.06)); border-color: rgb(94 234 212 / 0.45); color: #99f6e4; box-shadow: 0 0 18px -6px rgb(45 212 191 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.2); }
+
+/* batang grafik: tabung kaca bercahaya (warna tetap dari kelas bg-*), garis "belum lapor" tipis terang seperti gaya Linear */
+:root:root[data-gaya="glass"] .w-full.rounded-t.border-2.border-b-0:not(.cetak *),
+:root:root[data-gaya="neumorphism"] .w-full.rounded-t.border-2.border-b-0:not(.cetak *) { border: 0; border-radius: 9px 9px 0 0; background-image: linear-gradient(90deg, rgb(255 255 255 / 0.23), rgb(255 255 255 / 0) 38%, rgb(0 0 0 / 0.14)); box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.36), 0 10px 14px -8px rgb(0 0 0 / 0.45); }
+:root:root[data-gaya="glass"] .bar-belum::after,
+:root:root[data-gaya="neumorphism"] .bar-belum::after { background: repeating-linear-gradient(135deg, rgb(255 255 255 / 0.37) 0 1.5px, transparent 1.5px 6px); }
+
+/* pilihan segmen (Tanpa insentif / + Insentif) dan lencana hitam bawaan Neo: sumur cekung dengan tombol pil teal timbul, bukan blok hitam */
+:root:root[data-gaya="glass"] [role="group"].inline-flex.overflow-hidden.rounded-lg:not(.cetak *),
+:root:root[data-gaya="neumorphism"] [role="group"].inline-flex.overflow-hidden.rounded-lg:not(.cetak *) { border: 0; border-radius: 9999px; padding: 3px; gap: 2px; background: var(--muted); box-shadow: inset 2px 2px 5px rgb(30 60 95 / 0.25), inset -2px -2px 5px rgb(255 255 255 / 0.43); }
+:root:root[data-gaya="glass"] [role="group"].inline-flex.overflow-hidden.rounded-lg > button:not(.cetak *),
+:root:root[data-gaya="neumorphism"] [role="group"].inline-flex.overflow-hidden.rounded-lg > button:not(.cetak *) { border-radius: 9999px; background: transparent; }
+:root:root[data-gaya="glass"] .bg-foreground.text-background:not(.cetak *),
+:root:root[data-gaya="neumorphism"] .bg-foreground.text-background:not(.cetak *) { background: linear-gradient(165deg, color-mix(in srgb, var(--primary) 78%, #fff), var(--primary)) !important; color: var(--primary-foreground) !important; box-shadow: 0 2px 0 color-mix(in srgb, var(--primary) 60%, #000), inset 0 1px 0 rgb(255 255 255 / 0.32); }
+
+/* kolom lengket tabel (nama rider di Shift Planner dll): kaca padat yang melayang di atas sel yang bergulir, tepi dengan bayangan, nomor baris timbul */
+:root:root[data-gaya="glass"] :is(td, th).sticky:not(.cetak *),
+:root:root[data-gaya="neumorphism"] :is(td, th).sticky:not(.cetak *) { background: linear-gradient(160deg, rgb(213 216 219 / 0.95), rgb(210 218 228 / 0.92)); border-color: rgb(255 255 255 / 0.4); }
+:root:root[data-gaya="glass"].dark :is(td, th).sticky:not(.cetak *),
+:root:root[data-gaya="neumorphism"].dark :is(td, th).sticky:not(.cetak *) { background: linear-gradient(160deg, rgb(34 42 70 / 0.97), rgb(20 26 46 / 0.97)); border-color: rgb(255 255 255 / 0.1); }
+:root:root[data-gaya="glass"] :is(td, th).sticky.left-0:not(.cetak *),
+:root:root[data-gaya="neumorphism"] :is(td, th).sticky.left-0:not(.cetak *) { box-shadow: 8px 0 14px -8px rgb(30 60 95 / 0.38), inset -1px 0 0 rgb(255 255 255 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.43); }
+:root:root[data-gaya="glass"] :is(td, th).sticky.right-0:not(.cetak *),
+:root:root[data-gaya="neumorphism"] :is(td, th).sticky.right-0:not(.cetak *) { box-shadow: -8px 0 14px -8px rgb(30 60 95 / 0.38), inset 1px 0 0 rgb(255 255 255 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.43); }
+:root:root[data-gaya="glass"].dark :is(td, th).sticky.left-0:not(.cetak *),
+:root:root[data-gaya="neumorphism"].dark :is(td, th).sticky.left-0:not(.cetak *) { box-shadow: 8px 0 14px -8px rgb(0 0 0 / 0.7), inset -1px 0 0 rgb(255 255 255 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.1); }
+:root:root[data-gaya="glass"].dark :is(td, th).sticky.right-0:not(.cetak *),
+:root:root[data-gaya="neumorphism"].dark :is(td, th).sticky.right-0:not(.cetak *) { box-shadow: -8px 0 14px -8px rgb(0 0 0 / 0.7), inset 1px 0 0 rgb(255 255 255 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.1); }
+:root:root[data-gaya="glass"] tr:hover > td.sticky:not(.cetak *),
+:root:root[data-gaya="neumorphism"] tr:hover > td.sticky:not(.cetak *) { background: linear-gradient(160deg, rgb(214 244 239 / 0.97), rgb(196 234 229 / 0.95)); }
+:root:root[data-gaya="glass"].dark tr:hover > td.sticky:not(.cetak *),
+:root:root[data-gaya="neumorphism"].dark tr:hover > td.sticky:not(.cetak *) { background: linear-gradient(160deg, rgb(30 62 72 / 0.97), rgb(20 44 52 / 0.97)); }
+:root:root[data-gaya="glass"] td.sticky span.size-8.rounded-lg.bg-muted:not(.cetak *),
+:root:root[data-gaya="neumorphism"] td.sticky span.size-8.rounded-lg.bg-muted:not(.cetak *) { background: linear-gradient(160deg, rgb(255 255 255 / 0.58), rgb(212 219 230 / 0.9)); border-radius: 0.8rem; box-shadow: 0 2px 0 rgb(148 166 192 / 0.8), 3px 5px 8px -3px rgb(30 60 95 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.61); }
+:root:root[data-gaya="glass"].dark td.sticky span.size-8.rounded-lg.bg-muted:not(.cetak *),
+:root:root[data-gaya="neumorphism"].dark td.sticky span.size-8.rounded-lg.bg-muted:not(.cetak *) { background: linear-gradient(160deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.04)); box-shadow: 0 2px 0 rgb(6 9 18 / 0.9), 3px 5px 8px -3px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.25); }
+
+/* ═══ Kalender tanggal (tanggal.tsx) dan dropdown untuk Glass + 3D Neumorphism ═══ */
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tanggal-hud { padding: 12px; border: 1.5px solid rgb(255 255 255 / 0.51); border-radius: 1.4rem; background: linear-gradient(135deg, rgb(255 255 255 / 0.58), rgb(203 208 217 / 0.86)); -webkit-backdrop-filter: blur(26px) saturate(1.7); backdrop-filter: blur(26px) saturate(1.7); box-shadow: var(--tebal), 0 30px 50px -20px rgb(30 60 95 / 0.5), inset 0 0 22px rgb(255 255 255 / 0.36); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark .tanggal-hud { background: linear-gradient(135deg, rgb(42 50 84 / 0.94), rgb(20 26 46 / 0.94)); border-color: rgb(255 255 255 / 0.2); box-shadow: var(--tebal), 0 30px 50px -20px rgb(0 0 0 / 0.8), inset 0 0 22px rgb(255 255 255 / 0.06); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-nav { display: flex; align-items: center; gap: 4px; margin-bottom: 10px; }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-nav button { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 0.8rem; background: linear-gradient(160deg, rgb(255 255 255 / 0.61), rgb(212 219 230 / 0.9)); color: var(--foreground); box-shadow: 0 2px 0 rgb(148 166 192 / 0.8), 2px 4px 8px -2px rgb(30 60 95 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.6); transition: transform 140ms, box-shadow 140ms; }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-nav button:hover { transform: translateY(-1px); color: var(--primary); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-nav button:active { transform: translateY(2px); box-shadow: inset 2px 2px 5px rgb(30 60 95 / 0.3); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark .tgl-nav button { background: linear-gradient(160deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05)); box-shadow: 0 2px 0 rgb(6 9 18 / 0.9), 2px 4px 8px -2px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.28); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-judul { flex: 1; text-align: center; font-size: 0.95rem; font-weight: 700; letter-spacing: -0.01em; text-shadow: 0 1px 0 rgb(255 255 255 / 0.51); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark .tgl-judul { text-shadow: 0 1px 0 rgb(0 0 0 / 0.6); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-hari { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px; text-align: center; }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-hari span { font-size: 0.7rem; font-weight: 700; color: var(--muted-foreground); padding: 3px 0; border-radius: 8px; background: rgb(30 60 95 / 0.06); box-shadow: inset 1px 1px 3px rgb(30 60 95 / 0.18), inset -1px -1px 2px rgb(255 255 255 / 0.45); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark .tgl-hari span { background: rgb(0 0 0 / 0.25); box-shadow: inset 1px 1px 3px rgb(0 0 0 / 0.6), inset -1px -1px 2px rgb(255 255 255 / 0.08); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-grid button { height: 36px; border: 0; border-radius: 0.8rem; background: transparent; color: var(--foreground); font-size: 0.875rem; font-weight: 600; transition: transform 140ms, box-shadow 140ms, background 140ms; }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-grid button:hover:not(:disabled) { background: linear-gradient(160deg, rgb(255 255 255 / 0.61), rgb(210 219 230 / 0.9)); box-shadow: 0 2px 0 rgb(148 166 192 / 0.8), 2px 4px 8px -2px rgb(30 60 95 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.6); transform: translateY(-2px); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark .tgl-grid button:hover:not(:disabled) { background: linear-gradient(160deg, rgb(255 255 255 / 0.2), rgb(255 255 255 / 0.06)); box-shadow: 0 2px 0 rgb(6 9 18 / 0.9), 2px 4px 8px -2px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.3); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-grid button[data-luar] { color: var(--muted-foreground); opacity: 0.5; }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-grid button[data-ini] { box-shadow: inset 0 0 0 1.5px var(--primary); color: var(--primary); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-grid button[aria-pressed="true"] { background: linear-gradient(165deg, color-mix(in srgb, var(--primary) 78%, #fff), var(--primary)); color: var(--primary-foreground); font-weight: 700; opacity: 1; transform: translateY(-1px); box-shadow: 0 3px 0 color-mix(in srgb, var(--primary) 60%, #000), 0 8px 12px -4px color-mix(in srgb, var(--primary) 60%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.32); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-grid button:disabled { opacity: 0.3; cursor: not-allowed; }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-kaki { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgb(30 60 95 / 0.15); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark .tgl-kaki { border-top-color: rgb(255 255 255 / 0.12); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-kaki button { padding: 6px 14px; border: 0; border-radius: 9999px; font-size: 0.8125rem; font-weight: 600; color: var(--foreground); background: linear-gradient(160deg, rgb(255 255 255 / 0.58), rgb(212 219 230 / 0.85)); box-shadow: 0 2px 0 rgb(148 166 192 / 0.8), 2px 4px 8px -2px rgb(30 60 95 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.6); transition: transform 140ms; }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark .tgl-kaki button { background: linear-gradient(160deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05)); box-shadow: 0 2px 0 rgb(6 9 18 / 0.9), 2px 4px 8px -2px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.28); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-kaki button:hover:not(:disabled) { transform: translateY(-1px); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .tgl-kaki button:disabled { opacity: 0.4; }
+
+/* dropdown: panel kaca bertebal, pilihan terangkat saat disentuh, pilihan aktif tombol teal timbul */
+:root:root[data-gaya="neumorphism"] .select-hud:not(.tanggal-hud) { box-shadow: var(--tebal), 0 28px 50px -20px var(--neu-shadow-dark), inset 0 0 22px rgb(255 255 255 / 0.32); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .select-hud [role="option"] { border-radius: 0.8rem; transition: transform 120ms, background 120ms, box-shadow 120ms; }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .select-hud [role="option"]:hover { background: linear-gradient(160deg, rgb(255 255 255 / 0.45), rgb(210 219 230 / 0.5)); box-shadow: 0 2px 0 rgb(148 166 192 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.58); transform: translateX(2px); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark .select-hud [role="option"]:hover { background: linear-gradient(160deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.05)); box-shadow: 0 2px 0 rgb(6 9 18 / 0.8), inset 0 1px 0 rgb(255 255 255 / 0.25); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .select-hud [role="option"][aria-selected="true"] { background: linear-gradient(165deg, color-mix(in srgb, var(--primary) 78%, #fff), var(--primary)); color: var(--primary-foreground); box-shadow: 0 2px 0 color-mix(in srgb, var(--primary) 60%, #000), inset 0 1px 0 rgb(255 255 255 / 0.32); }
+
+/* ubin kecil (kotak KPI di dalam kartu, ringkasan, dll.): kaca timbul bertebal, ikut miring seperti kartu angka; garis diagonal batang grafik dihapus supaya bentuk 3D-nya bersih */
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .bar-belum::after { display: none; }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .bar-belum { filter: saturate(0.72) brightness(1.1); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) :is(div, section, li).rounded-xl.border.border-border:not(.card):not(.stat):not(.select-hud):not([role]):not(.absolute):not(.fixed):not(.cetak *) { border: 0; border-radius: 1.1rem; background: linear-gradient(145deg, rgb(255 255 255 / 0.41), rgb(255 255 255 / 0.16)); box-shadow: var(--tebal-kecil), 5px 8px 16px -6px rgb(30 60 95 / 0.32), inset 0 1px 0 rgb(255 255 255 / 0.48), inset 0 0 14px rgb(255 255 255 / 0.2); transition: transform 90ms ease-out, box-shadow 180ms; }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark :is(div, section, li).rounded-xl.border.border-border:not(.card):not(.stat):not(.select-hud):not([role]):not(.absolute):not(.fixed):not(.cetak *) { background: linear-gradient(145deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.03)); box-shadow: var(--tebal-kecil), 0 10px 18px -8px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.18); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .rounded-xl.border.border-border.p-3[data-tilt]:not(.absolute):not(.cetak *) { transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateY(-4px) scale(1.02); }
+
+/* latar satu warna: tanpa orb/gradasi (permintaan: gradasi latar tidak menyatu dan mengganggu) */
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) body { background-image: none; background-color: var(--background); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark body { background-image: none; background-color: var(--background); }
+/* bola kaca parallax ikut dimatikan supaya latar benar-benar polos (hapus baris ini untuk menyalakannya lagi) */
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .kaca-latar { display: none; }
+
+/* logo sidebar 3D: ikon tebal (drop-shadow bertumpuk) dan sedikit miring, berputar saat disentuh; teks merek timbul bertebal */
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .sidebar-bg img[alt="Dash ORCA"] { transform: perspective(320px) rotateY(-14deg) rotateX(6deg); transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1); filter: drop-shadow(0 1px 0 rgb(255 255 255 / 0.35)) drop-shadow(1px 3px 0 rgb(4 10 22 / 0.95)) drop-shadow(2px 5px 0 rgb(4 10 22 / 0.7)) drop-shadow(4px 12px 9px rgb(0 0 0 / 0.55)); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .sidebar-bg .font-brand { text-shadow: 0 -1px 0 rgb(255 255 255 / 0.45), 0 1px 0 #243a5a, 0 2px 0 #1b2f4c, 0 3px 0 #142540, 0 4px 0 #0d1a31, 0 9px 10px rgb(0 0 0 / 0.5); }
+@media (prefers-reduced-motion: no-preference) {
+  :root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .sidebar-bg img[alt="Dash ORCA"]:hover { transform: perspective(320px) rotateY(360deg) rotateX(0deg) scale(1.08); }
+}
+
+/* dropdown dan menu melayang: latar hampir padat supaya isi di belakangnya tidak tembus */
+:root:root[data-gaya="neumorphism"] .select-hud:not(.tanggal-hud) { background: rgb(224 231 243 / 0.97); }
+:root:root[data-gaya="neumorphism"].dark .select-hud:not(.tanggal-hud) { background: rgb(22 30 48 / 0.97); }
+
+/* header tabel di mode gelap (3D Neumorphism): kaca gelap dengan teks terang, bukan blok abu-abu terang yang membuat teks samar */
+:root:root[data-gaya="neumorphism"].dark :is(table thead th, .tbl th):not(.sticky):not(.cetak *) { background: linear-gradient(160deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03)); color: var(--foreground); border-bottom-color: rgb(255 255 255 / 0.12); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -2px 4px rgb(0 0 0 / 0.35); }
+:root:root[data-gaya="neumorphism"].dark :is(table thead th, .tbl th).bg-primary-soft:not(.cetak *) { background: linear-gradient(160deg, rgb(45 212 191 / 0.28), rgb(45 212 191 / 0.1)); }
+:root:root[data-gaya="neumorphism"].dark :is(table thead th, .tbl th) .text-foreground { color: var(--foreground); }
+:root:root[data-gaya="neumorphism"].dark :is(table thead th, .tbl th) .text-primary { color: var(--primary); }
+
+/* ═══ Tabel dan checkbox 3D (Glass + 3D Neumorphism) ═══ */
+/* pembungkus tabel: lempeng timbul; header menonjol; garis antar baris berupa alur (gelap di atas, terang di bawah) */
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .overflow-x-auto:has(> table):not(.cetak *) { border: 0; border-radius: 1.2rem; box-shadow: var(--tebal-kecil), 6px 10px 18px -8px rgb(30 60 95 / 0.35), inset 0 1px 0 rgb(255 255 255 / 0.4); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark .overflow-x-auto:has(> table):not(.cetak *) { box-shadow: var(--tebal-kecil), 6px 10px 18px -8px rgb(0 0 0 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.1); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) :is(table thead th, .tbl th):not(.sticky):not(.cetak *) { background-image: linear-gradient(180deg, rgb(255 255 255 / 0.28), rgb(255 255 255 / 0)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 3px -1px rgb(30 60 95 / 0.22); border-bottom: 1px solid rgb(30 60 95 / 0.18); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark :is(table thead th, .tbl th):not(.sticky):not(.cetak *) { background-image: linear-gradient(180deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), inset 0 -2px 3px -1px rgb(0 0 0 / 0.5); border-bottom-color: rgb(0 0 0 / 0.5); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) :is(.tbl, table) tbody td:not(.sticky):not(.cetak *) { border-bottom: 1px solid rgb(30 60 95 / 0.16); box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.3); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark :is(.tbl, table) tbody td:not(.sticky):not(.cetak *) { border-bottom: 1px solid rgb(0 0 0 / 0.45); box-shadow: inset 0 -1px 0 rgb(255 255 255 / 0.07); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) :is(.tbl, table) tbody tr:hover > td:not(.sticky):not(.cetak *) { background: linear-gradient(180deg, color-mix(in srgb, var(--primary) 16%, transparent), color-mix(in srgb, var(--primary) 7%, transparent)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 4px -2px rgb(30 60 95 / 0.3); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark :is(.tbl, table) tbody tr:hover > td:not(.sticky):not(.cetak *) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), inset 0 -2px 4px -2px rgb(0 0 0 / 0.6); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) :is(.tbl, table) tbody tr:hover > td:first-child:not(.sticky):not(.cetak *) { box-shadow: inset 3px 0 0 var(--primary), inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -2px 4px -2px rgb(30 60 95 / 0.3); }
+
+/* checkbox: sumur cekung 18px; tercentang jadi tombol teal timbul dengan tanda centang */
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) input[type="checkbox"]:not(.cetak *) { appearance: none; -webkit-appearance: none; width: 1.15rem; height: 1.15rem; flex-shrink: 0; vertical-align: middle; border: 0; border-radius: 0.4rem; background: var(--muted); box-shadow: inset 2px 2px 4px rgb(30 60 95 / 0.35), inset -1px -1px 2px rgb(255 255 255 / 0.5); cursor: pointer; transition: transform 120ms, box-shadow 120ms, background 120ms; }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]).dark input[type="checkbox"]:not(.cetak *) { background: rgb(0 0 0 / 0.35); box-shadow: inset 2px 2px 4px rgb(0 0 0 / 0.7), inset -1px -1px 2px rgb(255 255 255 / 0.1); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) input[type="checkbox"]:hover:not(:disabled):not(.cetak *) { transform: translateY(-1px); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) input[type="checkbox"]:checked:not(.cetak *) { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5l3 3 6-7'/%3E%3C/svg%3E") center / 80% no-repeat, linear-gradient(165deg, color-mix(in srgb, var(--primary) 78%, #fff), var(--primary)); box-shadow: 0 2px 0 color-mix(in srgb, var(--primary) 60%, #000), 0 5px 8px -3px color-mix(in srgb, var(--primary) 60%, transparent), inset 0 1px 0 rgb(255 255 255 / 0.4); }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) input[type="checkbox"]:focus-visible:not(.cetak *) { outline: 2px solid var(--ring); outline-offset: 2px; }

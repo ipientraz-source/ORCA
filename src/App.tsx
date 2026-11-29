@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { BellRing, Bike, Building2, Eye, EyeOff, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardList, FileUp, History, LayoutDashboard, ListChecks, LogOut, Receipt, Send, ShieldCheck, UserCheck, TrendingUp, UserCog, UserPlus, Users, type LucideIcon } from 'lucide-react'
-import { sb, store, useRows, toast, Err, Logo, TemaSwitch, TemaToggle, type Ds, type Me, dsAktif } from './lib'
+import { sb, store, useRows, toast, Err, Logo, TemaSwitch, TemaToggle, sinkronGayaGlass, type Ds, type Me, dsAktif } from './lib'
 import { IkonMenu } from './ikon-gaya'
 import { RiderApp, JadwalSaya, SayaRider } from './rider'
 import { LaporanOrderMenu } from './laporan-order'
@@ -351,7 +351,8 @@ function AdminApp({ email }: { email: string }) {
     el.dataset.gaya = 'formal'
     return () => {
       const g = store.get('gaya')
-      if (g === 'cyber' || g === 'formal') el.dataset.gaya = g
+      if (g === 'cyber' || g === 'glass' || g === 'neumorphism') { el.dataset.gaya = 'glass'; sinkronGayaGlass() } // Glass 3D: terang = Glass, gelap = 3D Neumorphism; pilihan lama dialihkan
+      else if (g === 'formal') el.dataset.gaya = g
       else delete el.dataset.gaya
     }
   }, [jadiKlien, praKlien])
