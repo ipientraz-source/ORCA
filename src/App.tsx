@@ -354,7 +354,7 @@ function AdminApp({ email }: { email: string }) {
     return () => {
       const g = store.get('gaya')
       if (g === 'cyber' || g === 'glass' || g === 'neumorphism') { el.dataset.gaya = 'glass'; sinkronGayaGlass() } // Glass 3D: terang = Glass, gelap = 3D Neumorphism; pilihan lama dialihkan
-      else if (g === 'formal') el.dataset.gaya = g
+      else if (g === null || g === 'formal') el.dataset.gaya = 'formal' // belum pernah memilih = bawaan Linear (lihat index.html)
       else delete el.dataset.gaya
     }
   }, [jadiKlien, praKlien])

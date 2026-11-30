@@ -12,7 +12,8 @@
       try {
         var gelap = localStorage.getItem('tema') === 'gelap'
         if (gelap) document.documentElement.classList.add('dark')
-        var g = localStorage.getItem('gaya')
+        // Gaya bawaan = Linear (formal) untuk perangkat yang belum pernah memilih; pilihan tersimpan ('neo', 'glass', 'formal') tetap dipakai.
+        var g = localStorage.getItem('gaya') || 'formal'
         if (g === 'cyber' || g === 'neumorphism') g = 'glass' // Cyberpunk dan 3D Neumorphism digabung ke Glass 3D; pilihan lama dialihkan
         // Glass 3D: terang = tampilan Glass (data-gaya="glass"), gelap = 3D Neumorphism (data-gaya="neumorphism")
         if (g === 'glass') document.documentElement.dataset.gaya = gelap ? 'neumorphism' : 'glass'
