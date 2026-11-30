@@ -482,7 +482,10 @@ test('sumber BO (0074): pesan Fulfillment dari clock-in BO, Captain tetap bawaan
   assert.equal(g.length, 1)
   assert.match(g[0].pesan, /\*SHIFT PAGI FULFILLMENT UPDATE\*/)
   assert.match(g[0].pesan, /· Live dari Dash Attendance/)
-  assert.match(g[0].pesan, /3 dari 3 \(100%\) · 2 DS/)
+  // sejak 0092 semua DS aktif yang punya budget ikut (termasuk yang tanpa clock-in hari itu), bukan hanya dua DS yang ada clock-in
+  assert.match(g[0].pesan, /\*Ringkasan:\* 3 dari \d+ \(\d+%\) · \d+ DS/)
+  assert.match(g[0].pesan, /✅ \*Galaxy\*\n    2 dari 2 \(100%\)/)
+  assert.match(g[0].pesan, /⚠️ \*[^*]+\*\n    0 dari [1-9]/)
   assert.equal((await q(`select * from laporan_wa_gabung('laporan_pagi', ${tgl(n)}, 'https://orca.test', null, '120363999@g.us')`)).length, 0)
   // pengingat tetap dari Captain walau sumber BO, dan sumber yang tidak dikenal ditolak
   await q(`select * from laporan_wa_gabung('ingat_pagi', ${tgl(n)}, 'https://orca.test', null, null, null, 'bo')`)
@@ -502,5 +505,42 @@ test('sumber BO (0074): pesan Fulfillment dari clock-in BO, Captain tetap bawaan
     await assert.rejects(q(`select * from laporan_wa_pilih('laporan_pagi', ${tgl(n)}, 'bo')`), /permission denied/)
     await assert.rejects(q(`select * from aktual_bo_semua(${tgl(n)}, ${tgl(n)})`), /permission denied/)
     await db.exec('reset role')
+  }
+})
+
+test('sumber BO (0092): pesan memuat semua DS aktif berdasarkan total budget, walau shift belum mulai dan belum ada clock-in', async () => {
+  const asli = (await q(`select mulai_pagi, mulai_tengah, mulai_siang from pengaturan_kehadiran where id = 1`))[0]
+  // simulasi "sebelum semua shift mulai": jam mulai di ujung hari, jadi aktual_bo_semua belum menghitung budget hari ini
+  await db.exec(`update pengaturan_kehadiran set mulai_pagi = '23:57', mulai_tengah = '23:58', mulai_siang = '23:59' where id = 1`)
+  const [TJ, NON] = [id(903), id(904)]
+  await db.exec(`
+    insert into ds (id, nama, kuota_pagi, kuota_siang) values ('${TJ}', 'Tanpa Jadwal', 3, 2);
+    insert into ds (id, nama, kuota_pagi, kuota_siang, aktif) values ('${NON}', 'Nonaktif', 5, 5, false);
+    delete from kehadiran_bo where tanggal = today_wib();
+    delete from kuota_harian where tanggal = today_wib();
+    insert into kuota_harian (ds_id, tanggal, kuota_pagi, kuota_siang, kuota_tengah) values ('${ALSUT}', today_wib(), 4, 3, 0)`)
+  try {
+    const baris = await q(`select ds_nama, n_terpenuhi, n_kebutuhan from laporan_wa_bo('laporan_siang', today_wib())`)
+    const per = Object.fromEntries(baris.map((b) => [b.ds_nama, b]))
+    // tanpa jadwal dan tanpa clock-in tetap dilaporkan: 0 dari budget
+    assert.deepEqual([per['Tanpa Jadwal'].n_terpenuhi, per['Tanpa Jadwal'].n_kebutuhan], [0, 2])
+    // kuota khusus hari itu menimpa kuota bawaan DS
+    assert.deepEqual([per['Alam Sutera'].n_terpenuhi, per['Alam Sutera'].n_kebutuhan], [0, 3])
+    // DS nonaktif tidak ikut
+    assert.equal(per['Nonaktif'], undefined)
+    const jumlahDs = (await q(`select count(*)::int as n from ds d left join kuota_harian kh on kh.ds_id = d.id and kh.tanggal = today_wib() where d.aktif and coalesce(kh.kuota_siang, d.kuota_siang) > 0`))[0].n
+    assert.equal(baris.length, jumlahDs)
+    // pesan gabungan: ringkasan menyebut total budget dan jumlah semua DS
+    const totalBudget = baris.reduce((s, b) => s + b.n_kebutuhan, 0)
+    const g = await q(`select * from laporan_wa_gabung('laporan_siang', today_wib(), 'https://orca.test', null, '120363999@g.us', null, 'bo')`)
+    assert.equal(g.length, 1)
+    assert.match(g[0].pesan, new RegExp(`\\*Ringkasan:\\* 0 dari ${totalBudget} \\(0%\\) · ${jumlahDs} DS`))
+    // seharian: budget semua shift (3 pagi + 2 siang)
+    const hari = (await q(`select n_kebutuhan from laporan_wa_bo('laporan_hari', today_wib()) where ds_nama = 'Tanpa Jadwal'`))[0]
+    assert.equal(hari.n_kebutuhan, 5)
+  } finally {
+    await db.exec(`update pengaturan_kehadiran set mulai_pagi = '${asli.mulai_pagi}', mulai_tengah = '${asli.mulai_tengah}', mulai_siang = '${asli.mulai_siang}' where id = 1;
+      delete from kuota_harian where tanggal = today_wib() and ds_id = '${ALSUT}';
+      delete from ds where id in ('${TJ}', '${NON}')`)
   }
 })
