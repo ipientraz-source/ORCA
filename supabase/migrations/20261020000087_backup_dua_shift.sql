@@ -9,8 +9,9 @@
 -- TEKNIS: kunci unik actual_harian_satu_jenis kini (tanggal, rider, jenis isian, rider yang digantikan). Untuk isian biasa kunci terakhir selalu
 -- kosong (tetap satu isian biasa per rider per hari); isian pengganti unik per rider yang digantikan (satu rider bisa punya dua). Data lama
 -- (paling banyak satu isian per jenis) otomatis memenuhi kunci baru. catat_actual disalin dari 0053 dengan tiga perubahan (aturan batas, pemeriksaan
--- shift berbeda, dan target ON CONFLICT). riwayat_absensi_rider dan pengganti_rider kini mengambil shift tiap isian pengganti dari rider yang
--- digantikannya (bukan "satu shift pengganti per rider"), supaya dua isian pengganti tidak menampilkan shift yang sama.
+-- shift berbeda, dan target ON CONFLICT). riwayat_absensi_rider dan pengganti_rider kini mengambil shift tiap isian pengganti lewat shift_ditutup
+-- (shift rider yang digantikannya, atau shift rekan tukarnya), bukan "satu shift pengganti per rider", supaya dua isian tidak menampilkan shift yang sama.
+-- Berkas ini sudah diselaraskan dengan versi yang berjalan di produksi (catat_actual dan dua fungsi akun rider memakai shift_ditutup).
 
 drop index actual_harian_satu_jenis;
 create unique index actual_harian_satu_jenis on actual_harian
@@ -21,9 +22,14 @@ create unique index actual_harian_satu_jenis on actual_harian
 create or replace function shift_ditutup(p_tanggal date, p_absen uuid, p_pengganti uuid default null) returns shift_t
 language sql stable set search_path = public as $$
   select coalesce(
+    -- isian tukar milik rider itu sendiri (belum dicatat tidak hadir)
     (select j.shift from actual_harian t
        join jadwal j on j.tanggal = t.tanggal and j.rider_id = t.backup_untuk_id and j.shift <> 'off'
       where t.tanggal = p_tanggal and t.rider_id = p_absen and t.status = 'tukar' and t.backup_untuk_id is distinct from p_pengganti limit 1),
+    -- sudah dicatat tidak hadir: isian tukar REKANNYA yang menunjuk ke dia. Rider ini mengerjakan shift terjadwal rekan itu, jadi itulah yang ditutup
+    (select j.shift from actual_harian t
+       join jadwal j on j.tanggal = t.tanggal and j.rider_id = t.rider_id and j.shift <> 'off'
+      where t.tanggal = p_tanggal and t.backup_untuk_id = p_absen and t.status = 'tukar' and t.rider_id is distinct from p_pengganti limit 1),
     (select j.shift from jadwal j where j.tanggal = p_tanggal and j.rider_id = p_absen and j.shift <> 'off' limit 1))
 $$;
 -- Fungsi internal: hanya dipanggil dari dalam catat_actual (yang berjalan sebagai pemilik), tidak terbuka lewat API.
@@ -89,9 +95,7 @@ begin
       -- rider yang tidak hadir dan sedang bertukar shift sebenarnya mengerjakan shift REKANNYA (yang ia tidak datangi). Pengganti selain rekan
       -- tukarnya itu menutup shift tersebut, jadi pembandingnya shift rekan, bukan shift terjadwal rider. Pengganti = rekan tukarnya sendiri
       -- (tukar batal, kasus 0049) tetap dibandingkan dengan shift terjadwal rider.
-      select j.shift into v_sx from actual_harian t
-        join jadwal j on j.tanggal = t.tanggal and j.rider_id = t.backup_untuk_id and j.shift <> 'off'
-        where t.tanggal = p_tanggal and t.rider_id = p_rider and t.status = 'tukar' and t.backup_untuk_id is distinct from p_backup;
+      v_sx := shift_ditutup(p_tanggal, p_rider, p_backup);
       v_sr := coalesce(v_sx, v_sr);
       -- pengganti yang sedang bertukar shift (tukar dua arah) mengerjakan shift REKANNYA, bukan shift terjadwalnya
       select j.shift into v_kerja from actual_harian t
@@ -190,7 +194,7 @@ language sql stable security definer set search_path = public as $$
   h as (select today_wib() - least(greatest(coalesce(p_hari, 60), 1), 90) as dari)
   select a.tanggal, a.status::text,
     coalesce(case when a.status = 'pengganti'
-                  then (select j.shift::text from jadwal j where j.tanggal = a.tanggal and j.rider_id = a.backup_untuk_id and j.shift <> 'off' limit 1)
+                  then shift_ditutup(a.tanggal, a.backup_untuk_id, a.rider_id)::text
                   else (select sd.shift::text from shift_dikerjakan(a.tanggal, a.tanggal) sd where sd.rider_id = a.rider_id and sd.sumber <> 'pengganti' limit 1) end,
              (select j.shift::text from jadwal j where j.tanggal = a.tanggal and j.rider_id = a.rider_id and j.shift <> 'off' limit 1)),
     case when a.status = 'pengganti' then
@@ -214,7 +218,7 @@ create function pengganti_rider(p_kode text)
 returns table (tanggal date, shift text, jenis text)
 language sql stable security definer set search_path = public as $$
   select a.tanggal,
-    (select j.shift::text from jadwal j where j.tanggal = a.tanggal and j.rider_id = a.backup_untuk_id and j.shift <> 'off' limit 1),
+    shift_ditutup(a.tanggal, a.backup_untuk_id, a.rider_id)::text,
     case when exists (select 1 from jadwal j where j.tanggal = a.tanggal and j.rider_id = a.rider_id and j.shift <> 'off') then 'long_shift' else 'backup' end
   from actual_harian a
   where a.status = 'pengganti' and a.tanggal >= today_wib() and a.tanggal <= today_wib() + 14
