@@ -15,6 +15,7 @@
 //   { aksi: 'daftar_grup' }               Super-admin: daftar grup WhatsApp dari akun Fonnte (untuk dipilih di Orca)
 //   { sesi, tanggal?, ds_id?, ulang? }    cara lama: sesi ingat_/laporan_ untuk grup tiap DS; ds_id = satu DS saja (tombol Kirim manual di Kelola DS)
 import { createClient } from 'npm:@supabase/supabase-js@2'
+import { sejakJadwal } from './jadwal.ts'
 
 const SESI = ['ingat_pagi', 'laporan_pagi', 'ingat_tengah', 'laporan_tengah', 'ingat_siang', 'laporan_siang']
 const JEDA_MS = 1500 // jeda antar pesan supaya tidak terkesan spam ke WhatsApp
@@ -34,7 +35,7 @@ function samaPersis(a: string, b: string) {
 }
 
 type Baris = { group_wa_id: string | null; ds_ids: string[]; ds_namas: string[]; pesan: string }
-type Pesan = { id: string; nama: string; jenis: string; shift: string | null; cakupan: string; cakupan_ids: string[]; grup: string[]; sumber?: string }
+type Pesan = { id: string; nama: string; jenis: string; shift: string | null; cakupan: string; cakupan_ids: string[]; grup: string[]; sumber?: string; jam?: string }
 type Hasil = { ds: string; status: string; alasan?: string }
 
 Deno.serve(async (req) => {
@@ -92,7 +93,7 @@ Deno.serve(async (req) => {
   // ── Kirim baris pesan ke tujuan, catat ke log_wa ──
   // tujuan tetap (grup yang dipilih di pesan) menggantikan grup tiap DS. Terkirim bila SEMUA grup tujuan menerima; bila ada yang gagal, dicatat gagal
   // dan percobaan berikutnya mengulang ke semua grup (ponytail: belum dicatat per grup).
-  const kirimBaris = async (rows: Baris[], o: { tgl: string; sesi: string; pesanId: string | null; tujuan: string[]; ulang: boolean; kustom?: boolean }): Promise<Hasil[]> => {
+  const kirimBaris = async (rows: Baris[], o: { tgl: string; sesi: string; pesanId: string | null; tujuan: string[]; ulang: boolean; kustom?: boolean; sejak?: string }): Promise<Hasil[]> => {
     const hasil: Hasil[] = []
     for (const r of rows) {
       const nama = r.ds_namas.join(', ')
@@ -105,7 +106,9 @@ Deno.serve(async (req) => {
       // DS yang sudah tercatat terkirim tidak dicatat dua kali; bila semuanya sudah, pesan tidak dikirim lagi
       const dasar0 = admin.from('log_wa').select('ds_id').eq('tanggal', o.tgl).eq('status', 'terkirim')
       const dasar = tanpaDs ? dasar0.is('ds_id', null) : dasar0.in('ds_id', r.ds_ids)
-      const { data: sudah } = await (o.pesanId ? dasar.eq('pesan_id', o.pesanId) : dasar.eq('sesi', o.sesi).is('pesan_id', null))
+      // sejak (pengiriman terjadwal): hanya catatan sejak jam jadwal yang dihitung; kirim manual yang lebih awal tidak membatalkan pesan otomatis
+      const sudahQ = o.pesanId ? dasar.eq('pesan_id', o.pesanId) : dasar.eq('sesi', o.sesi).is('pesan_id', null)
+      const { data: sudah } = await (o.sejak ? sudahQ.gte('waktu', o.sejak) : sudahQ)
       const sudahId = new Set((sudah ?? []).map((x: { ds_id: string | null }) => x.ds_id))
       if (!o.ulang && ids.every((id) => sudahId.has(id))) { hasil.push({ ds: nama, status: 'dilewati', alasan: 'sudah terkirim' }); continue }
 
@@ -127,10 +130,12 @@ Deno.serve(async (req) => {
         }
       }
       // Kirim ulang: catatan terkirim yang lama diganti, karena hanya satu baris terkirim per DS per pesan (atau sesi) per hari yang diizinkan
-      if (ok && o.ulang) {
+      // Pengiriman terjadwal (sejak) menggantikan catatan kirim manual yang lebih awal (sebelum jam jadwal), dengan alasan kunci unik yang sama
+      if (ok && (o.ulang || o.sejak)) {
         const hapus0 = admin.from('log_wa').delete().eq('tanggal', o.tgl).eq('status', 'terkirim')
-        const hapus = tanpaDs ? hapus0.is('ds_id', null) : hapus0.in('ds_id', r.ds_ids)
-        await (o.pesanId ? hapus.eq('pesan_id', o.pesanId) : hapus.eq('sesi', o.sesi).is('pesan_id', null))
+        const hapus1 = tanpaDs ? hapus0.is('ds_id', null) : hapus0.in('ds_id', r.ds_ids)
+        const hapus = o.pesanId ? hapus1.eq('pesan_id', o.pesanId) : hapus1.eq('sesi', o.sesi).is('pesan_id', null)
+        await (!o.ulang && o.sejak ? hapus.lt('waktu', o.sejak) : hapus)
       }
       await admin.from('log_wa').insert(
         ids.filter((id) => !(ok && !o.ulang && sudahId.has(id))).map((ds_id) => ({ tanggal: o.tgl, ds_id, sesi: o.sesi, pesan_id: o.pesanId, status: ok ? 'terkirim' : 'gagal', respons: respons.join(' | ') || null })),
@@ -149,8 +154,11 @@ Deno.serve(async (req) => {
     const m = p as Pesan
     // Pesan terjadwal dikirim sekali per tanggal. Sebelumnya hanya dicek per DS, jadi DS yang baru ikut di tick berikutnya (jendela 30 menit,
     // cron tiap 5 menit) memicu pesan kedua ke grup yang sama. "Kirim sekarang" (ulang) sengaja melewati pengecekan ini.
+    // Yang dihitung hanya catatan sejak jam jadwal: kirim manual sebelum jam itu TIDAK membatalkan pesan otomatisnya.
+    const sejak = ulang ? undefined : sejakJadwal(tgl, m.jam)
     if (!ulang) {
-      const { count } = await admin.from('log_wa').select('id', { count: 'exact', head: true }).eq('pesan_id', id).eq('tanggal', tgl).eq('status', 'terkirim')
+      const q = admin.from('log_wa').select('id', { count: 'exact', head: true }).eq('pesan_id', id).eq('tanggal', tgl).eq('status', 'terkirim')
+      const { count } = await (sejak ? q.gte('waktu', sejak) : q)
       if ((count ?? 0) > 0) return { pesan: m.nama, tanggal: tgl, hasil: [], dilewati: 'Sudah terkirim hari ini' }
     }
     const sesiPesan = m.jenis === 'fulfillment_shift' ? `laporan_${m.shift}` : m.jenis === 'pengingat_captain' ? `ingat_${m.shift}` : m.jenis === 'fulfillment_hari' ? 'laporan_hari' : m.jenis
@@ -169,7 +177,7 @@ Deno.serve(async (req) => {
         ? await admin.rpc('laporan_ringkasan_wa', { p_periode: m.jenis === 'ringkasan_mingguan' ? 'mingguan' : 'bulanan', p_tanggal: tgl, p_ds_ids: dsIds, p_grup: grup[0] ?? null })
         : await admin.rpc('laporan_wa_gabung', { p_sesi: sesiPesan, p_tanggal: tgl, p_ds_ids: dsIds, p_grup_semua: grup[0] ?? null, ...(m.sumber === 'bo' ? { p_sumber: 'bo' } : {}) })
     if (error) return { error: error.message }
-    return { pesan: m.nama, tanggal: tgl, hasil: await kirimBaris((rows ?? []) as Baris[], { tgl, sesi: sesiPesan, pesanId: m.id, tujuan: grup, ulang, kustom: m.jenis === 'kustom' }) }
+    return { pesan: m.nama, tanggal: tgl, hasil: await kirimBaris((rows ?? []) as Baris[], { tgl, sesi: sesiPesan, pesanId: m.id, tujuan: grup, ulang, kustom: m.jenis === 'kustom', sejak }) }
   }
 
   // ── 'auto': dipanggil cron tiap 5 menit. Database (pesan_wa_jatuh_tempo) menjawab pesan mana yang jamnya sudah tiba; saklar utama mati = tidak ada ──
