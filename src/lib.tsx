@@ -230,8 +230,8 @@ function useTema() {
   return { gelap, ganti: () => terapkanTema(!gelap) }
 }
 
-// Gaya tampilan: Neobrutalism (bawaan), Cyberpunk, atau Formal (bersih ala Linear). Disimpan di perangkat; CSS-nya aktif lewat atribut data-gaya di <html>
-// (cyber atau formal; Neo tanpa atribut).
+// Gaya tampilan: Linear/Formal (bawaan untuk perangkat baru, ditentukan di index.html), Neobrutalism, atau Glass 3D. Disimpan di perangkat; CSS-nya aktif
+// lewat atribut data-gaya di <html> (glass, neumorphism, atau formal; Neo tanpa atribut, pilihan Neo tersimpan sebagai 'neo').
 type Gaya = 'neo' | 'glass' | 'formal'
 const DAFTAR_GAYA: { id: Gaya; nama: string; judul: string; Ikon: LucideIcon }[] = [
   { id: 'neo', nama: 'Neobrutalism', judul: 'Gaya Neobrutalism', Ikon: SprayCan },
