@@ -83,22 +83,31 @@ test('shift: terjadwal mengikuti jadwal, tidak terjadwal dari jam masuk; satu ri
   assert.equal(a.tepat, 6)
 })
 
-test('shift satu clock-in: laporan Captain dulu, lalu jadwal bila wajar (paling awal 2 jam sebelum mulai), selain itu jam masuk', async () => {
+test('shift satu clock-in dibaca dari jam masuk BO saja: laporan Captain dan jadwal tidak mengubahnya (migrasi 0093)', async () => {
   const T = '2026-11-24'
   await q(`insert into jadwal (tanggal, rider_id, shift, ds_id) values ($1, $2, 'siang', $6), ($1, $3, 'siang', $6), ($1, $4, 'siang', $6), ($1, $5, 'siang', $6)`,
     [T, rid(1), rid(2), rid(5), rid(8), DSA])
-  // R1 terjadwal siang tapi masuk 06:07 dan belum dilaporkan Captain: terlalu awal untuk siang, jadi dibaca Pagi
+  // R1 terjadwal siang tapi masuk 06:07: Pagi
   await masuk(HUB_A, DSA, kode(1), '06:07', T)
-  // R2 terjadwal siang, masuk 06:15, tetapi Captain mencatat hadir: laporan Captain menang, jadi Siang
+  // R2 terjadwal siang, masuk 06:15, Captain mencatat hadir: tetap Pagi (dulu laporan Captain menang dan terbaca Siang)
   await masuk(HUB_A, DSA, kode(2), '06:15', T)
   await q(`insert into actual_harian (tanggal, rider_id, ds_id, status) values ($1, $2, $3, 'hadir')`, [T, rid(2), DSA])
-  // R5 terjadwal siang, masuk 12:30 (1,5 jam sebelum mulai), belum dilaporkan: jadwal wajar, Siang
+  // R5 terjadwal siang, masuk 12:30: Siang (jam masuk)
   await masuk(HUB_A, DSA, kode(5), '12:30', T)
-  // R7 tidak terjadwal, masuk 06:05, Captain mencatat pengganti untuk R8 yang terjadwal siang: mengisi shift Siang
+  // R7 tidak terjadwal, masuk 06:05, Captain mencatat pengganti untuk R8 yang terjadwal siang: tetap Pagi (dulu terbaca Siang)
   await masuk(HUB_A, DSA, kode(7), '06:05', T)
   await q(`insert into actual_harian (tanggal, rider_id, ds_id, status, backup_untuk_id) values ($1, $2, $3, 'pengganti', $4)`, [T, rid(7), DSA, rid(8)])
   const a = (await aktual(T, T)).find((x) => x.ds_id === DSA)
-  assert.deepEqual({ pagi: a.h_pagi, tengah: a.h_tengah, siang: a.h_siang }, { pagi: 1, tengah: 0, siang: 3 })
+  assert.deepEqual({ pagi: a.h_pagi, tengah: a.h_tengah, siang: a.h_siang }, { pagi: 3, tengah: 0, siang: 1 })
+})
+
+test('kasus Alam Sutera: pengganti untuk rider Pagi yang clock-in 13:52 dihitung Siang dan tepat waktu, bukan Pagi', async () => {
+  const T = '2026-11-25'
+  await q(`insert into jadwal (tanggal, rider_id, shift, ds_id) values ($1, $2, 'pagi', $3)`, [T, rid(1), DSA])
+  await masuk(HUB_A, DSA, kode(9), '13:52', T) // tidak terjadwal, dicatat Captain sebagai pengganti rider Pagi, tetapi clock-in BO-nya siang
+  await q(`insert into actual_harian (tanggal, rider_id, ds_id, status, backup_untuk_id) values ($1, $2, $3, 'pengganti', $4)`, [T, rid(9), DSA, rid(1)])
+  const a = (await aktual(T, T)).find((x) => x.ds_id === DSA)
+  assert.deepEqual({ pagi: [a.h_pagi, a.t_pagi], siang: [a.h_siang, a.t_siang] }, { pagi: [0, 0], siang: [1, 1] })
 })
 
 test('jadwal hanya dipakai bila clock-in tidak melewati batas shift: rider terjadwal Pagi yang masuk sore dibaca dari jam, bukan Pagi', async () => {
