@@ -8,7 +8,7 @@ import { sb, today, addDays, tanggal, useRows, Err, Kosong, Select, usePage, Pag
 import { persenBo, type AktualBo } from './aktual-bo'
 
 type Atur = { mulai_pagi: string; mulai_tengah: string; mulai_siang: string; toleransi_menit: number; batas_pagi: string; batas_tengah: string }
-type Baris = { id: string; ds_id: string | null; hub: string; kode_mtr: string; tanggal: string; masuk_lokal: string; zona: 'WIB' | 'WITA' | 'WIT'; keluar_wib: string | null }
+type Baris = { id: string; ds_id: string | null; hub: string; kode_mtr: string; tanggal: string; masuk_lokal: string; zona: 'WIB' | 'WITA' | 'WIT'; keluar_wib: string | null; masuk_wib: string }
 type Ds = { id: string; nama: string }
 type Rider = { kode_mtr: string | null; nama: string }
 type Shift = 'pagi' | 'tengah' | 'siang'
@@ -64,7 +64,7 @@ export function DaftarClockin({ ds }: { ds: Ds[] }) {
   const data = useRows<Baris>(
     () => salahRentang
       ? Promise.resolve({ data: [], error: null })
-      : ambilSemua<Baris>((a, b) => sb.from('kehadiran_bo').select('id,ds_id,hub,kode_mtr,tanggal,masuk_lokal,zona,keluar_wib', { count: 'exact' })
+      : ambilSemua<Baris>((a, b) => sb.from('kehadiran_bo').select('id,ds_id,hub,kode_mtr,tanggal,masuk_lokal,zona,keluar_wib,masuk_wib', { count: 'exact' })
           .gte('tanggal', d1).lte('tanggal', d2).order('tanggal', { ascending: false }).order('masuk_lokal', { ascending: false }).order('id').range(a, b)),
     [d1, d2, salahRentang],
   )
@@ -87,6 +87,7 @@ export function DaftarClockin({ ds }: { ds: Ds[] }) {
         nama: namaRider.get(r.kode_mtr) ?? '',
         shift,
         tepat: menit(m) <= menit(mulai[shift]) + atur.toleransi_menit,
+        singkat: !!r.keluar_wib && new Date(r.keluar_wib).getTime() - new Date(r.masuk_wib).getTime() < 3 * 3600e3, // kurang dari 3 jam: tidak dihitung masuk (sama dengan database)
       }
     })
   }, [data.rows, atur, namaDs, namaRider])
@@ -113,7 +114,7 @@ export function DaftarClockin({ ds }: { ds: Ds[] }) {
       const [b, h, t] = x ? (r.shift === 'pagi' ? [x.b_pagi, x.h_pagi, x.t_pagi] : r.shift === 'tengah' ? [x.b_tengah, x.h_tengah, x.t_tengah] : [x.b_siang, x.h_siang, x.t_siang]) : ['', '', '']
       return {
         tanggal: r.tanggal, ds: r.ds_nama, nama: r.nama, kode_mitra: r.kode_mtr, clock_in: jam(r.masuk_lokal), clock_out: r.keluar_wib ? keluarLokal(r.keluar_wib, r.zona, r.tanggal) : '',
-        zona: r.zona, shift: NAMA_SHIFT[r.shift], status: r.tepat ? 'Tepat waktu' : 'Telat',
+        zona: r.zona, shift: NAMA_SHIFT[r.shift], status: r.singkat ? 'Tidak dihitung (kurang dari 3 jam)' : r.tepat ? 'Tepat waktu' : 'Telat',
         budget_ds_hari: x?.kebutuhan ?? '', terpenuhi_ds_hari: x?.terpenuhi ?? '', fulfilment_ds_hari: x ? pct(x.terpenuhi, x.kebutuhan) : '',
         budget_shift: b, hadir_shift: h, tepat_shift: t, fulfilment_shift: x ? pct(Math.min(h as number, b as number), b as number) : '',
       }
@@ -166,14 +167,14 @@ export function DaftarClockin({ ds }: { ds: Ds[] }) {
                     <td className="whitespace-nowrap">{jam(r.masuk_lokal)} <span className="text-xs text-muted-foreground">{r.zona}</span></td>
                     <td className="whitespace-nowrap">{r.keluar_wib ? keluarLokal(r.keluar_wib, r.zona, r.tanggal) : <span className="text-muted-foreground">–</span>}</td>
                     <td>{NAMA_SHIFT[r.shift]}</td>
-                    <td className={r.tepat ? 'text-success' : 'text-danger'}>{r.tepat ? 'Tepat waktu' : 'Telat'}</td>
+                    <td className={r.singkat ? 'text-muted-foreground' : r.tepat ? 'text-success' : 'text-danger'} title={r.singkat ? 'Bekerja kurang dari 3 jam: tidak dihitung masuk' : undefined}>{r.singkat ? 'Tidak dihitung (< 3 jam)' : r.tepat ? 'Tepat waktu' : 'Telat'}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div className="mt-3"><Pagination {...pg} /></div>
-          <p className="mt-2 text-xs text-muted-foreground">Shift dan status dibaca dari jam masuk. Dashboard BO memakai jadwal dan laporan Captain, jadi bisa berbeda.</p>
+          <p className="mt-2 text-xs text-muted-foreground">Shift dan status dibaca dari jam masuk, sama dengan Dashboard BO. Clock-in yang bekerja kurang dari 3 jam tidak dihitung masuk.</p>
         </>
       )}
     </div>
