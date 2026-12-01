@@ -185,13 +185,25 @@ function bikinRingkas(names: string[], maks: number) {
   }
 }
 
+// Garis tren linear (kuadrat terkecil) dari deret nilai per hari: nilai garis di hari ke-i = c + m * i, m = kenaikan per hari. Kurang dari 2 hari = tanpa garis.
+export function trenLinear(v: number[]): { m: number; c: number } | null {
+  const n = v.length
+  if (n < 2) return null
+  let sx = 0, sy = 0, sxy = 0, sxx = 0
+  v.forEach((y, i) => { sx += i; sy += y; sxy += i * y; sxx += i * i })
+  const m = (n * sxy - sx * sy) / (n * sxx - sx * sx)
+  return { m, c: (sy - m * sx) / n }
+}
+export const teksLaju = (m: number) => `${Math.abs(m) < 0.05 ? '≈ 0' : (m > 0 ? '+' : '−') + Math.abs(m).toFixed(1).replace('.', ',')} rider/hari`
+
 // ── Kolom bertumpuk tiga shade (Pagi/Middle/Siang) per hari, titik kecil di atas kolom = ada perubahan ──
 export type KolomHari = { tanggal: string; pagi: number; tengah: number; siang: number }
 function KolomBertumpukSvg({ data, tandai, label, W }: { data: KolomHari[]; tandai?: Map<string, number>; label: string; W: number }) {
   if (!data.length) return null
   const H = 210, l = 36, r = 10, t = 16, b = 26, n = data.length
   const total = (d: KolomHari) => d.pagi + d.tengah + d.siang
-  const mx = Math.max(...data.map(total), 1) * 1.1
+  const tren = trenLinear(data.map(total))
+  const mx = Math.max(...data.map(total), tren ? tren.c : 0, tren ? tren.c + tren.m * (n - 1) : 0, 1) * 1.1
   const y = (v: number) => t + (H - t - b) - (v / mx) * (H - t - b)
   const lebar = (W - l - r) / n, bw = Math.max(3, Math.min(24, lebar * 0.7))
   const x = (i: number) => l + lebar * (i + 0.5)
@@ -225,9 +237,11 @@ function KolomBertumpukSvg({ data, tandai, label, W }: { data: KolomHari[]; tand
             </g>
           )
         })}
+        {tren && <line x1={x(0)} x2={x(n - 1)} y1={y(tren.c)} y2={y(tren.c + tren.m * (n - 1))} stroke={INK} strokeWidth="1.5" strokeDasharray="5 4" strokeLinecap="round"><title>{`Trendline: ${teksLaju(tren.m)}`}</title></line>}
       </svg>
       <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
         {['Pagi', 'Middle', 'Siang'].map((nm, i) => <span key={nm} className="flex items-center gap-1.5 text-primary"><span className="inline-block size-2.5 rounded-sm bg-current" style={{ opacity: shade[i] }} /><span className="text-muted-foreground">{nm}</span></span>)}
+        {tren && <span className="flex items-center gap-1.5"><span className="inline-block w-4 border-t-2 border-dashed border-foreground" />Trendline {teksLaju(tren.m)}</span>}
         {tandai && <span className="flex items-center gap-1.5"><span className="inline-block size-1.5 rounded-full bg-foreground" />ada perubahan budget</span>}
       </div>
     </div>

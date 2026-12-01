@@ -9,9 +9,11 @@ import {
   type Bo, type Hari, type Tren,
 } from './dashboard-klien.ts'
 import { LaporanBulanan } from './laporan-klien-ui'
+import { WARNA } from './budget-trend'
 
 type Klien = { id: string; nama: string; target_ketepatan: number | null; logo?: string | null }
 type Rentang = { awal: string; akhir: string; hari: number }
+type ShiftHari = { tanggal: string; pagi: number; tengah: number; siang: number }
 type TokoDs = { id: string; nama: string; kode_toko: string | null }
 type Toko = { ds_id: string | null; ds_nama: string; kode_toko: string | null; selesai: number; ontime: number; late: number; pod_sesuai: number; pod_tidak: number; rider_hari: number; hari: number }
 type Preset = '7' | '30' | 'semua' | 'kustom'
@@ -98,6 +100,8 @@ function Isi({ klien }: { klien: Klien }) {
   const arg = (a: string, b: string) => ({ p_klien: klien.id, p_dari: a, p_sampai: b, p_ds: toko ? [toko] : null })
   const kini = useRows<Hari>(() => (dari ? sb.rpc('dashboard_klien_harian', arg(dari, sampai)) : kosong), [klien.id, dari, sampai, toko])
   const lalu = useRows<Hari>(() => (dari ? sb.rpc('dashboard_klien_harian', arg(pd, ps)) : kosong), [klien.id, pd, ps, toko])
+  // pecahan order per shift (estimasi dari clock-in BO): hanya untuk mewarnai batang Tren harian; bila gagal, batang tetap satu warna
+  const shift = useRows<ShiftHari>(() => (dari ? sb.rpc('dashboard_klien_shift_harian', arg(dari, sampai)) : kosong), [klien.id, dari, sampai, toko])
   const perToko = useRows<Toko>(() => (dari ? sb.rpc('dashboard_klien_toko', arg(dari, sampai)) : kosong), [klien.id, dari, sampai, toko])
   // Data Dash (clock-in BO): klien juga boleh melihatnya untuk tokonya sendiri (cek harian); database membatasi ke toko klien itu
   const bo = useRows<Bo>(() => (dari ? sb.rpc('dashboard_klien_bo', arg(dari, sampai)) : kosong), [klien.id, dari, sampai, toko])
@@ -159,7 +163,7 @@ function Isi({ klien }: { klien: Klien }) {
           <div className="grid gap-4 lg:grid-cols-3">
             <div className="card lg:col-span-2">
               <b className="block">Tren harian: pesanan selesai dan ketepatan antar</b>
-              <TrenHarian hari={kini.rows} target={target} />
+              <TrenHarian hari={kini.rows} target={target} shift={shift.rows} />
             </div>
             <div className="card">
               <b className="mb-2 block">Komposisi pesanan</b>
@@ -452,30 +456,100 @@ function SumbuTanggal({ tgl }: { tgl: string[] }) {
   )
 }
 
-function TrenHarian({ hari, target }: { hari: Hari[]; target: number | null }) {
+// Grafik gabungan: batang = pesanan selesai (sumbu kiri), garis hitam bertitik = ketepatan antar (sumbu kanan, skala lo–hi%), garis putus = target.
+// Gaya sama dengan Budget Trend; .bt-batang dan .bt-kilau (index.css) membuat batang tampak silinder hanya di Glass, tema lain datar.
+export function TrenHarian({ hari, target, shift = [] }: { hari: Hari[]; target: number | null; shift?: ShiftHari[] }) {
   const tren = trenKetepatan(hari)
   const nilai = tren.map((t) => t.nilai).filter((v): v is number => v !== null)
   const lo = Math.max(0, Math.floor(Math.min(...nilai, target ?? 100) - 3)), hi = 100
   const maks = Math.max(...hari.map((h) => Number(h.selesai)), 1)
+  const W = 1000, H = 270, L = 48, R = 44, T = 18, B = 30
+  const w = W - L - R, h = H - T - B, n = hari.length
+  const mx = maks * 1.12
+  const yb = (v: number) => T + h - (v / mx) * h
+  const yp = (v: number) => T + h - ((Math.min(Math.max(v, lo), hi) - lo) / (hi - lo)) * h
+  const x = (i: number) => L + (w / n) * (i + 0.5)
+  const bw = Math.max((w / n) * 0.7, 2)
+  const langkah = Math.ceil(n / 8)
+  const garis = tren.map((t, i) => (t.nilai === null ? null : `${i && tren[i - 1].nilai !== null ? 'L' : 'M'}${x(i).toFixed(1)} ${yp(t.nilai).toFixed(1)}`)).filter(Boolean).join(' ')
+  const akhir = tren.length - 1
+  // pecahan per shift: Pagi/Middle/Siang dari RPC (estimasi untuk rider dua shift); sisanya (tanpa clock-in sah, toko lain) = "Tanpa shift"
+  const per = new Map(shift.map((r) => [r.tanggal, r]))
+  const adaShift = shift.some((r) => Number(r.pagi) + Number(r.tengah) + Number(r.siang) > 0)
+  const adaMiddle = shift.some((r) => Number(r.tengah) > 0)
+  const potong = (d: Hari) => {
+    const r = per.get(d.tanggal), total = Number(d.selesai)
+    const pg = Number(r?.pagi ?? 0), tg = Number(r?.tengah ?? 0), sg = Number(r?.siang ?? 0)
+    return { pg, tg, sg, tp: Math.max(total - pg - tg - sg, 0) }
+  }
   return (
     <div className="mt-3">
-      <div className="relative h-44" role="img" aria-label={`Grafik harian: batang pesanan selesai, garis ketepatan antar, ${hari.length} hari`}>
-        <div className="absolute inset-0 flex items-end gap-px">
-          {hari.map((h) => (
-            <div key={h.tanggal} className="group relative flex h-full flex-1 items-end" title={`${tanggal(h.tanggal)}: ${teksAngka(Number(h.selesai))} pesanan, ketepatan ${teksPct(pct(Number(h.ontime), Number(h.selesai)))}`}>
-              <div className="w-full rounded-t bg-primary/25 group-hover:bg-primary/40" style={{ height: `${(Number(h.selesai) / maks) * 92}%` }} />
-            </div>
-          ))}
-        </div>
-        <Garis n={hari.length} lo={lo} hi={hi} seri={[
-          ...(target !== null ? [{ kelas: 'stroke-warning', nilai: hari.map(() => target), putus: true }] : []),
-          { kelas: 'stroke-primary', nilai: tren.map((t) => t.nilai) },
-        ]} />
-        <span className="absolute left-1 top-0 rounded bg-card/80 px-1 text-[10px] text-muted-foreground">{hi}%</span>
-        <span className="absolute bottom-0 left-1 rounded bg-card/80 px-1 text-[10px] text-muted-foreground">{lo}%</span>
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxHeight: 300 }} className="mx-auto block" role="img" aria-label={`Grafik harian: batang pesanan selesai, garis ketepatan antar, ${n} hari`}>
+        <defs>
+          <linearGradient id="th-silinder" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stopColor="#fff" stopOpacity="0.42" />
+            <stop offset="0.4" stopColor="#fff" stopOpacity="0.04" />
+            <stop offset="1" stopColor="#000" stopOpacity="0.32" />
+          </linearGradient>
+        </defs>
+        {[0, 1, 2, 3, 4].map((g) => {
+          const yy = T + (h / 4) * g
+          return (
+            <g key={g}>
+              <line x1={L} x2={W - R} y1={yy} y2={yy} stroke="var(--border)" strokeOpacity={0.6} />
+              <text x={L - 6} y={yy + 3} textAnchor="end" fontSize={10} fill="var(--muted-foreground)">{teksAngka(Math.round(mx * (1 - g / 4)))}</text>
+              <text x={W - R + 6} y={yy + 3} fontSize={10} fill="var(--muted-foreground)">{Math.round(lo + (hi - lo) * (1 - g / 4))}%</text>
+            </g>
+          )
+        })}
+        {hari.map((d, i) => {
+          const total = Number(d.selesai), { pg, tg, sg, tp } = potong(d)
+          const kaki = T + h, bx = x(i) - bw / 2, r2 = bw > 5 ? 2 : 0
+          // tumpukan dari bawah: Pagi, Middle, Siang, Tanpa shift (abu-abu); tanpa data shift = satu warna seperti sebelumnya
+          const lapis = adaShift ? [[pg, WARNA.pagi, 1], [tg, WARNA.tengah, 1], [sg, WARNA.siang, 1], [tp, 'var(--muted-foreground)', 0.4]] as const : ([[total, 'var(--primary)', 0.45]] as const)
+          let dasar = kaki
+          return (
+          <g key={d.tanggal}>
+            <g className="bt-batang">
+              {lapis.map(([v, warna, op], k) => {
+                if (v <= 0) return null
+                const tinggi = (v / mx) * h
+                dasar -= tinggi
+                return <rect key={k} x={bx} y={dasar} width={bw} height={tinggi} fill={warna} fillOpacity={op} rx={k === lapis.length - 1 ? r2 : 0} />
+              })}
+              <rect className="bt-kilau" x={bx} y={yb(total)} width={bw} height={kaki - yb(total)} fill="url(#th-silinder)" rx={r2} pointerEvents="none" />
+            </g>
+            <rect x={x(i) - w / n / 2} y={T} width={w / n} height={h} fill="transparent">
+              <title>{`${tanggal(d.tanggal)}: ${teksAngka(total)} pesanan${adaShift ? ` (pagi ≈ ${teksAngka(pg)}${adaMiddle ? `, middle ≈ ${teksAngka(tg)}` : ''}, siang ≈ ${teksAngka(sg)}${tp ? `, tanpa shift ${teksAngka(tp)}` : ''})` : ''}, ketepatan ${teksPct(pct(Number(d.ontime), Number(d.selesai)))}`}</title>
+            </rect>
+            {(i % langkah === 0 || i === akhir) && <text x={x(i)} y={H - 10} textAnchor="middle" fontSize={10} fill="var(--muted-foreground)">{tanggal(d.tanggal).replace(/ 20\d\d$/, '')}</text>}
+          </g>
+          )
+        })}
+        {target !== null && (
+          <g pointerEvents="none">
+            <line x1={L} x2={W - R} y1={yp(target)} y2={yp(target)} stroke="var(--warning)" strokeWidth={2} strokeDasharray="7 6" />
+            <text x={L + 4} y={yp(target) - 5} fontSize={10} fontWeight={700} fill="var(--warning)" stroke="var(--card)" strokeWidth={3} paintOrder="stroke">Target {teksPct(target)}</text>
+          </g>
+        )}
+        <path d={garis} fill="none" stroke="var(--foreground)" strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" pointerEvents="none" />
+        {tren.map((t, i) => t.nilai !== null && (n <= 31 || i === akhir) && (
+          <circle key={t.tanggal} cx={x(i)} cy={yp(t.nilai)} r={i === akhir ? 4 : 2.4} fill={i === akhir ? 'var(--card)' : 'var(--foreground)'} stroke="var(--foreground)" strokeWidth={i === akhir ? 2 : 0} pointerEvents="none" />
+        ))}
+      </svg>
+      <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
+        {adaShift ? (
+          <>
+            <span><b style={{ color: WARNA.pagi }}>■</b> Pagi</span>
+            {adaMiddle && <span><b style={{ color: WARNA.tengah }}>■</b> Middle</span>}
+            <span><b style={{ color: WARNA.siang }}>■</b> Siang</span>
+            <span><b style={{ color: 'var(--muted-foreground)', opacity: 0.5 }}>■</b> Tanpa shift</span>
+          </>
+        ) : <span><b style={{ color: 'var(--primary)' }}>■</b> Pesanan selesai (tinggi mengikuti hari tersibuk, {teksAngka(maks)})</span>}
+        <span><b style={{ color: 'var(--foreground)' }}>●</b> Ketepatan antar (skala {lo}–{hi}%)</span>
+        {target !== null && <span><b style={{ color: 'var(--warning)' }}>╍</b> Target {teksPct(target)}</span>}
       </div>
-      <SumbuTanggal tgl={hari.map((h) => h.tanggal)} />
-      <p className="mt-1 text-[11px] text-muted-foreground">Batang: pesanan selesai (tinggi mengikuti hari tersibuk, {teksAngka(maks)}). Garis ungu: ketepatan antar, skala {lo}–{hi}%.{target !== null && ` Garis putus: target ${teksPct(target)}.`}</p>
+      {adaShift && <p className="mt-1 text-[11px] text-muted-foreground">Pembagian per shift berasal dari clock-in rider; untuk rider yang jalan dua shift, angkanya estimasi (≈) karena data order hanya berisi total per hari. Tinggi batang mengikuti hari tersibuk ({teksAngka(maks)}).</p>}
     </div>
   )
 }
