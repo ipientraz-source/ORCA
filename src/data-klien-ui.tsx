@@ -5,7 +5,6 @@ import { createContext, useContext, useEffect, useMemo, useState, type ChangeEve
 import { Download, Eye, FileUp, Link2, Plus } from 'lucide-react'
 import { sb, ok, toast, konfirmasi, Field, Select, Err, Kosong, useRows, usePage, Pagination, parseCsv, toCsv, download, tanggal } from './lib'
 import { ambilSemua } from './laporan-order'
-import { OrderPerShift } from './order-per-shift-ui'
 import { bacaXlsx } from './xlsx-baca'
 import { bacaTabelKlien, cocokkanMitra, ringkas, sarankanDs, type CocokMitra, type HasilBaca, type RiderOrca, type StatusMitra } from './data-klien.ts'
 
@@ -55,7 +54,7 @@ export function DataKlien() {
   const mulaiLihat = useContext(LihatKlienCtx)
   const klien = useRows<Klien>(() => sb.from('klien').select('*').order('nama'), [])
   const [id, setId] = useState('')
-  const [sub, setSub] = useState<'unggah' | 'toko' | 'shift' | 'riwayat' | 'penimpaan'>('unggah')
+  const [sub, setSub] = useState<'unggah' | 'toko' | 'riwayat' | 'penimpaan'>('unggah')
   const pilih = klien.rows.find((k) => k.id === (id || klien.rows[0]?.id))
   if (klien.err) return <Err msg={klien.err} />
   return (
@@ -74,13 +73,12 @@ export function DataKlien() {
       {!pilih ? <Kosong teks="Belum ada klien" hint="Tambahkan klien pertama (mis. Alfagift), lalu pasangkan tokonya ke DS dan unggah datanya." /> : (
         <>
           <div role="tablist" aria-label="Bagian data klien" className="flex gap-2">
-            {([['unggah', 'Unggah data'], ['toko', 'Toko klien'], ['shift', 'Order per shift'], ['riwayat', 'Riwayat unggahan'], ['penimpaan', 'Riwayat penimpaan']] as const).map(([k, label]) => (
+            {([['unggah', 'Unggah data'], ['toko', 'Toko klien'], ['riwayat', 'Riwayat unggahan'], ['penimpaan', 'Riwayat penimpaan']] as const).map(([k, label]) => (
               <button key={k} role="tab" aria-selected={sub === k} onClick={() => setSub(k)} className={`tab !px-3 ${sub === k ? 'tab-on' : 'border border-border bg-card'}`}>{label}</button>
             ))}
           </div>
           {sub === 'unggah' && <Unggah key={pilih.id} klien={pilih} />}
           {sub === 'toko' && <TokoKlien key={pilih.id} klien={pilih} />}
-          {sub === 'shift' && <OrderPerShift key={pilih.id} klien={pilih} />}
           {sub === 'riwayat' && <Riwayat key={pilih.id} klien={pilih} />}
           {sub === 'penimpaan' && <RiwayatPenimpaan key={pilih.id} klien={pilih} />}
         </>

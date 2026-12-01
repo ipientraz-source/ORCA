@@ -7,6 +7,7 @@ import { InputTanggal } from './tanggal'
 import { FotoGaleri, kecilkan } from './armada-lib'
 import { RekapOrder } from './rekap-order'
 import { DetailOrder } from './dashboard-klien-ui'
+import { OrderPerShiftMenu } from './order-per-shift-ui'
 
 const MAKS_FOTO = 10 // sama dengan batas di Edge Function dan tabel
 const HARI_MUNDUR = 7
@@ -189,13 +190,13 @@ export function LaporanOrderRider({ kode }: { kode: string }) {
 // Super-admin dan Arcon punya dropdown sumber: "Report order" (dilaporkan rider) atau "Data klien" (unggahan klien, Detail Order).
 // Arcon hanya melihat toko klien di DS yang dipegang (dijaga di database). Captain langsung melihat Report order, tanpa dropdown.
 export function LaporanOrderMenu({ ds, dsList }: { ds: Ds | null; dsList?: Ds[] }) {
-  const [sumber, setSumber] = useState<'report' | 'klien'>('report')
+  const [sumber, setSumber] = useState<'report' | 'klien' | 'shift'>('report')
   if (ds) return <LaporanOrderIsi ds={ds} dsList={dsList} />
   return (
     <div>
-      <Select className="mb-3 w-72 max-w-full" lebarMin={288} value={sumber} onChange={(v) => setSumber(v as 'report' | 'klien')}
-        opsi={[{ value: 'report', label: 'Report order (dilaporkan rider)' }, { value: 'klien', label: 'Data klien (unggahan klien)' }]} />
-      {sumber === 'klien' ? <DetailOrder terbatas={!!dsList} /> : <LaporanOrderIsi ds={ds} dsList={dsList} />}
+      <Select className="mb-3 w-72 max-w-full" lebarMin={288} value={sumber} onChange={(v) => setSumber(v as 'report' | 'klien' | 'shift')}
+        opsi={[{ value: 'report', label: 'Report order (dilaporkan rider)' }, { value: 'klien', label: 'Data klien (unggahan klien)' }, ...(dsList ? [] : [{ value: 'shift', label: 'Order per shift (estimasi)' }])]} />
+      {sumber === 'klien' ? <DetailOrder terbatas={!!dsList} /> : sumber === 'shift' ? <OrderPerShiftMenu /> : <LaporanOrderIsi ds={ds} dsList={dsList} />}
     </div>
   )
 }
