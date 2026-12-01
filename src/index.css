@@ -1204,6 +1204,16 @@ table thead th :is(div, span) { color: inherit; }
 :root:root[data-gaya="glass"].dark .h-full.bg-primary { background: linear-gradient(90deg, #22d3ee, #8b7cff 60%, #f472b6); }
 :root:root[data-gaya="glass"]:not(.dark) .h-full.bg-primary { background: linear-gradient(90deg, #3aa0ac, #2d8793); box-shadow: 0 2px 6px rgb(30 60 95 / 0.3); }
 
+/* Grafik batang tampak timbul (Glass terang = data-gaya glass, gelap = neumorphism): batang seperti silinder (kilau di kiri, gelap di kanan, tutup atas terang)
+   dengan bayangan jatuh di bawahnya, garis seperti tabung berbayang. Dipakai Budget Trend dan Tren harian dashboard klien (.bt-batang, .bt-kilau).
+   Tema Linear dan Neo tidak berubah: .bt-kilau tersembunyi di sana. */
+.bt-kilau { visibility: hidden; }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .bt-kilau { visibility: visible; }
+:root:root:is([data-gaya="glass"], [data-gaya="neumorphism"]) .bt-batang { filter: drop-shadow(3px 5px 3px rgb(20 40 70 / 0.4)); }
+:root:root[data-gaya="neumorphism"] .bt-batang { filter: drop-shadow(3px 6px 4px rgb(0 0 0 / 0.6)); }
+:root:root[data-gaya="glass"] [role="img"] svg polyline { filter: drop-shadow(0 4px 3px rgb(30 60 95 / 0.4)); }
+:root:root[data-gaya="neumorphism"] [role="img"] svg polyline { filter: drop-shadow(0 0 5px rgb(140 125 255 / 0.75)) drop-shadow(0 4px 3px rgb(0 0 0 / 0.5)); }
+
 /* warna shift ditulis langsung di komponen: dibuat lembut dan seragam */
 :root:root[data-gaya="glass"] [class*="bg-[#ffdd00]"]:not(.cetak *) { background: var(--warning-soft); color: var(--warning); box-shadow: none; }
 :root:root[data-gaya="glass"] [class*="bg-[#38e8d8]"]:not(.cetak *) { background: #cdeee9; color: #0b6a60; box-shadow: none; }

@@ -7,8 +7,9 @@ import { PGlite } from '@electric-sql/pglite'
 
 const db = new PGlite()
 const id = (n) => '00000000-0000-0000-0000-' + String(n).padStart(12, '0')
-const [SUPER, CAP] = [id(1), id(2)]
-const DSA = id(101)
+const [SUPER, CAP, ARC] = [id(1), id(2), id(3)]
+const [K1, K2] = [id(901), id(902)]
+const DSA = id(101), DSB = id(102)
 const HUB = 'Dark Store Alfagift - Alfa - Bandung'
 const D1 = '2026-11-20', D2 = '2026-11-21', D3 = '2026-11-22'
 const kode = (n) => 'MTR000000' + n
@@ -44,7 +45,12 @@ before(async () => {
     insert into ds (id, nama, hub_bo, kuota_pagi, kuota_tengah, kuota_siang) values ('${DSA}', '${HUB}', '${HUB}', 5, 0, 5);
     insert into riders (id, kode_mtr, nama, ds_id, peran, email, status) values
       ('${SUPER}', null, 'Super', null, 'super_admin', 'super@test.local', 'aktif'),
-      ('${CAP}', null, 'Cap', '${DSA}', 'captain', 'cap@test.local', 'aktif');`)
+      ('${CAP}', null, 'Cap', '${DSA}', 'captain', 'cap@test.local', 'aktif'),
+      ('${ARC}', null, 'Arcon', null, 'arcon', 'arcon@test.local', 'aktif');
+    insert into klien (id, nama) values ('${K1}', 'Klien Satu'), ('${K2}', 'Klien Dua');
+    insert into ds (id, nama, kuota_pagi, kuota_tengah, kuota_siang, klien_id) values ('${DSB}', 'DS Lain', 1, 0, 1, '${K2}');
+    update ds set klien_id = '${K1}', arcon_id = '${ARC}' where id = '${DSA}';
+    insert into riders (nama, email, peran, klien_id, status) values ('Tim Satu', 'klien1@test.local', 'klien', '${K1}', 'aktif'), ('Tim Dua', 'klien2@test.local', 'klien', '${K2}', 'aktif');`)
   for (let n = 1; n <= 7; n++) await q(`insert into riders (id, kode_mtr, nama, ds_id, peran, status) values ($1, $2, $3, $4, 'rider', 'aktif')`, [id(200 + n), kode(n), 'Rider ' + n, DSA])
 
   // D1: pagi tunggal R1 (10 order) dan R2 (20), siang tunggal R3 (30) dan R4 (30), R5 jalan dua shift dengan 100 order.
@@ -114,4 +120,29 @@ test('akses: hanya Super-admin; captain tidak melihat apa pun, anon ditolak', as
   assert.equal((await sebagai('cap@test.local', () => q('select * from order_per_shift_rider($1, $1)', [D1]))).length, 0)
   await db.exec('reset role; set role anon')
   try { await assert.rejects(q('select * from order_per_shift_rider($1, $1)', [D1]), /permission denied/) } finally { await db.exec('reset role') }
+})
+
+const harianShift = (email, klien, dari, sampai, ds = 'null') =>
+  sebagai(email, () => q(`select * from dashboard_klien_shift_harian('${klien}', $1, $2, ${ds})`, [dari, sampai])).then((r) => r.map((x) => ({ t: tglStr(x.tanggal), pagi: Number(x.pagi), tengah: Number(x.tengah), siang: Number(x.siang) })))
+
+test('tren harian klien per shift: jumlah per shift sama dengan rincian rider, order tanpa shift tidak ikut', async () => {
+  // D1: pagi 10 + 20 + 33 (estimasi R5) = 63, siang 30 + 30 + 67 = 127; 12 + 8 order tanpa shift tidak masuk
+  assert.deepEqual(await harianShift('super@test.local', K1, D1, D1), [{ t: D1, pagi: 63, tengah: 0, siang: 127 }])
+  assert.deepEqual((await harianShift('super@test.local', K1, D1, D3)).map((x) => [x.t, x.pagi, x.siang]), [[D1, 63, 127], [D2, 46, 45]])
+})
+
+test('tren harian klien per shift: akun klien itu dan Arcon pemegang toko melihatnya; klien lain, captain, toko klien lain dan anon tidak', async () => {
+  const benar = [{ t: D1, pagi: 63, tengah: 0, siang: 127 }]
+  assert.deepEqual(await harianShift('klien1@test.local', K1, D1, D1), benar)
+  assert.deepEqual(await harianShift('arcon@test.local', K1, D1, D1), benar)
+  assert.deepEqual(await harianShift('klien2@test.local', K1, D1, D1), [])
+  assert.deepEqual(await harianShift('cap@test.local', K1, D1, D1), [])
+  assert.deepEqual(await harianShift('super@test.local', K1, D1, D1, `array['${DSB}']::uuid[]`), []) // DS klien lain tidak bisa diselipkan lewat p_ds
+  assert.deepEqual(await harianShift('super@test.local', K2, D1, D1), [])
+  await db.exec('reset role; set role anon')
+  try { await assert.rejects(q(`select * from dashboard_klien_shift_harian('${K1}', $1, $1)`, [D1]), /permission denied/) } finally { await db.exec('reset role') }
+})
+
+test('fungsi internal pembagian order tidak bisa dipanggil langsung oleh pengguna', async () => {
+  await assert.rejects(sebagaiSuper(() => q('select * from order_per_shift_hitung($1, $1, null, true)', [D1])), /permission denied/)
 })

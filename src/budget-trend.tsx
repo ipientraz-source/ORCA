@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { MenuUnduh } from './menu-unduh'
 import { Building2, Copy, Layers, TrendingDown, TrendingUp } from 'lucide-react'
 import { sb, useRows, Err, Kosong, Select, Stat, usePage, Pagination, toCsv, download, toast, today, addDays, tanggal, useGayaAktif } from './lib'
-import { Dumbbell, KolomBertumpuk } from './chart-formal'
+import { Dumbbell, KolomBertumpuk, trenLinear, teksLaju } from './chart-formal'
 
 type Harian = { tanggal: string; pagi: number; tengah: number; siang: number; jml_ds: number }
 type PerDs = {
@@ -24,7 +24,7 @@ const PERIODE = [
   { value: 'bebas', label: 'Pilih tanggal sendiri' },
 ]
 const SHIFT: Record<string, string> = { pagi: 'Pagi', tengah: 'Middle', siang: 'Siang' }
-const WARNA = { pagi: '#ffdd00', tengah: '#38e8d8', siang: 'var(--primary)' }
+export const WARNA = { pagi: '#ffdd00', tengah: '#38e8d8', siang: 'var(--primary)' }
 
 const jum = (a?: number | null, b?: number | null, c?: number | null) => (a ?? 0) + (b ?? 0) + (c ?? 0)
 const tot = (h: Harian) => jum(h.pagi, h.tengah, h.siang)
@@ -34,18 +34,29 @@ const wib = (iso: string) => new Date(iso).toLocaleString('id-ID', { timeZone: '
 const wibCsv = (iso: string) => new Date(iso).toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' })
 const tglWib = (iso: string) => new Date(new Date(iso).getTime() + 7 * 3600e3).toISOString().slice(0, 10)
 
-// Batang bertumpuk per hari (Pagi, Middle, Siang). Titik hitam di atas batang = ada perubahan budget pada hari itu.
-function Grafik({ data, ubahHari }: { data: Harian[]; ubahHari: Map<string, number> }) {
+// Grafik kombinasi: batang bertumpuk per hari (Pagi, Middle, Siang), garis total per hari, dan trendline (garis lurus kuadrat terkecil dari total harian).
+// Titik hitam di atas batang = ada perubahan budget pada hari itu. Lapisan .bt-kilau (bayangan silinder) dan .bt-batang hanya terlihat di tema Glass (index.css),
+// supaya batang tampak timbul; tema lain menyembunyikan kilau dan tampil datar seperti sebelumnya.
+export function Grafik({ data, ubahHari }: { data: Harian[]; ubahHari: Map<string, number> }) {
   const W = 1000, H = 270, L = 44, R = 12, T = 18, B = 30 // lebar 100% dengan viewBox: tingginya ikut melebar di layar besar, jadi dibatasi maxHeight di svg
   const w = W - L - R, h = H - T - B, n = data.length
-  const mx = Math.max(...data.map(tot), 1) * 1.12
+  const tren = trenLinear(data.map(tot))
+  const mx = Math.max(...data.map(tot), tren ? tren.c : 0, tren ? tren.c + tren.m * (n - 1) : 0, 1) * 1.12
   const y = (v: number) => T + h - (v / mx) * h
   const bw = (w / n) * 0.72
   const x = (i: number) => L + (w / n) * (i + 0.5)
   const langkah = Math.ceil(n / 8)
+  const garisTotal = data.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(tot(d)).toFixed(1)}`).join(' ')
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxHeight: 300 }} className="mx-auto block" role="img" aria-label="Tren budget harian">
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxHeight: 300 }} className="mx-auto block" role="img" aria-label={`Tren budget harian${tren ? `, trendline ${teksLaju(tren.m)}` : ''}`}>
+        <defs>
+          <linearGradient id="bt-silinder" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0" stopColor="#fff" stopOpacity="0.42" />
+            <stop offset="0.4" stopColor="#fff" stopOpacity="0.04" />
+            <stop offset="1" stopColor="#000" stopOpacity="0.32" />
+          </linearGradient>
+        </defs>
         {[0, 1, 2, 3, 4].map((g) => {
           const yy = T + (h / 4) * g
           return (
@@ -60,9 +71,13 @@ function Grafik({ data, ubahHari }: { data: Harian[]; ubahHari: Map<string, numb
           const ban = ubahHari.get(d.tanggal) ?? 0
           return (
             <g key={d.tanggal}>
-              <rect x={x(i) - bw / 2} y={y(ps)} width={bw} height={T + h - y(ps)} fill={WARNA.pagi} />
-              <rect x={x(i) - bw / 2} y={y(ps + tg)} width={bw} height={y(ps) - y(ps + tg)} fill={WARNA.tengah} />
-              <rect x={x(i) - bw / 2} y={y(ps + tg + sg)} width={bw} height={y(ps + tg) - y(ps + tg + sg)} fill={WARNA.siang} rx={bw > 5 ? 2 : 0}>
+              <g className="bt-batang">
+                <rect x={x(i) - bw / 2} y={y(ps)} width={bw} height={T + h - y(ps)} fill={WARNA.pagi} />
+                <rect x={x(i) - bw / 2} y={y(ps + tg)} width={bw} height={y(ps) - y(ps + tg)} fill={WARNA.tengah} />
+                <rect x={x(i) - bw / 2} y={y(ps + tg + sg)} width={bw} height={y(ps + tg) - y(ps + tg + sg)} fill={WARNA.siang} rx={bw > 5 ? 2 : 0} />
+                <rect className="bt-kilau" x={x(i) - bw / 2} y={y(ps + tg + sg)} width={bw} height={T + h - y(ps + tg + sg)} fill="url(#bt-silinder)" rx={bw > 5 ? 2 : 0} pointerEvents="none" />
+              </g>
+              <rect x={x(i) - w / n / 2} y={T} width={w / n} height={h} fill="transparent">
                 <title>{`${tanggal(d.tanggal)}: total ${tot(d)} rider (pagi ${ps}, middle ${tg}, siang ${sg}) · ${d.jml_ds} DS berbudget${ban ? ` · ${ban} perubahan` : ''}`}</title>
               </rect>
               {ban > 0 && <circle cx={x(i)} cy={y(tot(d)) - 6} r={2.8} fill="var(--foreground)"><title>{`${ban} perubahan budget pada ${tanggal(d.tanggal)}`}</title></circle>}
@@ -70,11 +85,16 @@ function Grafik({ data, ubahHari }: { data: Harian[]; ubahHari: Map<string, numb
             </g>
           )
         })}
+        <path d={garisTotal} fill="none" stroke="var(--foreground)" strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" pointerEvents="none" />
+        {data.length > 0 && <circle cx={x(n - 1)} cy={y(tot(data[n - 1]))} r={4} fill="var(--card)" stroke="var(--foreground)" strokeWidth={2} pointerEvents="none" />}
+        {tren && <path d={`M${x(0).toFixed(1)} ${y(tren.c).toFixed(1)} L${x(n - 1).toFixed(1)} ${y(tren.c + tren.m * (n - 1)).toFixed(1)}`} fill="none" stroke="var(--warning)" strokeWidth={2.4} strokeDasharray="7 6" strokeLinecap="round" pointerEvents="none" />}
       </svg>
       <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
         <span><b style={{ color: WARNA.pagi }}>■</b> Pagi</span>
         <span><b style={{ color: WARNA.tengah }}>■</b> Middle</span>
         <span><b style={{ color: WARNA.siang }}>■</b> Siang</span>
+        <span><b style={{ color: 'var(--foreground)' }}>━</b> Total per hari</span>
+        {tren && <span><b style={{ color: 'var(--warning)' }}>╍</b> Trendline: {teksLaju(tren.m)}</span>}
         <span><b style={{ color: 'var(--foreground)' }}>●</b> ada perubahan budget</span>
       </div>
     </div>
