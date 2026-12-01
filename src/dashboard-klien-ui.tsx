@@ -10,6 +10,7 @@ import {
 } from './dashboard-klien.ts'
 import { LaporanBulanan } from './laporan-klien-ui'
 import { WARNA } from './budget-trend'
+import { TipGrafik } from './chart-formal'
 
 type Klien = { id: string; nama: string; target_ketepatan: number | null; logo?: string | null }
 type Rentang = { awal: string; akhir: string; hari: number }
@@ -473,6 +474,8 @@ export function TrenHarian({ hari, target, shift = [] }: { hari: Hari[]; target:
   const langkah = Math.ceil(n / 8)
   const garis = tren.map((t, i) => (t.nilai === null ? null : `${i && tren[i - 1].nilai !== null ? 'L' : 'M'}${x(i).toFixed(1)} ${yp(t.nilai).toFixed(1)}`)).filter(Boolean).join(' ')
   const akhir = tren.length - 1
+  const [aktif, setAktif] = useState<number | null>(null) // kolom yang disorot atau diklik: tooltip dan garis bantu
+  const pilih = aktif !== null ? hari[aktif] : null
   // pecahan per shift: Pagi/Middle/Siang dari RPC (estimasi untuk rider dua shift); sisanya (tanpa clock-in sah, toko lain) = "Tanpa shift"
   const per = new Map(shift.map((r) => [r.tanggal, r]))
   const adaShift = shift.some((r) => Number(r.pagi) + Number(r.tengah) + Number(r.siang) > 0)
@@ -484,7 +487,9 @@ export function TrenHarian({ hari, target, shift = [] }: { hari: Hari[]; target:
   }
   return (
     <div className="mt-3">
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxHeight: 300 }} className="mx-auto block" role="img" aria-label={`Grafik harian: batang pesanan selesai, garis ketepatan antar, ${n} hari`}>
+      <div className="relative">
+      {/* role="group", bukan "img": tema Neo menebalkan garis dan titik semua svg[role=img] (untuk chart-formal), padahal grafik ini punya ketebalan sendiri */}
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxHeight: 300 }} className="mx-auto block" role="group" onMouseLeave={() => setAktif(null)} aria-label={`Grafik harian: batang pesanan selesai, garis ketepatan antar, ${n} hari. Arahkan atau klik sebuah hari untuk melihat angkanya`}>
         <defs>
           <linearGradient id="th-silinder" x1="0" x2="1" y1="0" y2="0">
             <stop offset="0" stopColor="#fff" stopOpacity="0.42" />
@@ -519,9 +524,8 @@ export function TrenHarian({ hari, target, shift = [] }: { hari: Hari[]; target:
               })}
               <rect className="bt-kilau" x={bx} y={yb(total)} width={bw} height={kaki - yb(total)} fill="url(#th-silinder)" rx={r2} pointerEvents="none" />
             </g>
-            <rect x={x(i) - w / n / 2} y={T} width={w / n} height={h} fill="transparent">
-              <title>{`${tanggal(d.tanggal)}: ${teksAngka(total)} pesanan${adaShift ? ` (pagi ≈ ${teksAngka(pg)}${adaMiddle ? `, middle ≈ ${teksAngka(tg)}` : ''}, siang ≈ ${teksAngka(sg)}${tp ? `, tanpa shift ${teksAngka(tp)}` : ''})` : ''}, ketepatan ${teksPct(pct(Number(d.ontime), Number(d.selesai)))}`}</title>
-            </rect>
+            {aktif === i && <rect x={x(i) - w / n / 2} y={T} width={w / n} height={h} fill="var(--foreground)" fillOpacity={0.08} pointerEvents="none" />}
+            <rect x={x(i) - w / n / 2} y={T} width={w / n} height={h} fill="transparent" style={{ cursor: 'pointer' }} onMouseEnter={() => setAktif(i)} onClick={() => setAktif(aktif === i ? null : i)} />
             {(i % langkah === 0 || i === akhir) && <text x={x(i)} y={H - 10} textAnchor="middle" fontSize={10} fill="var(--muted-foreground)">{tanggal(d.tanggal).replace(/ 20\d\d$/, '')}</text>}
           </g>
           )
@@ -532,11 +536,19 @@ export function TrenHarian({ hari, target, shift = [] }: { hari: Hari[]; target:
             <text x={L + 4} y={yp(target) - 5} fontSize={10} fontWeight={700} fill="var(--warning)" stroke="var(--card)" strokeWidth={3} paintOrder="stroke">Target {teksPct(target)}</text>
           </g>
         )}
-        <path d={garis} fill="none" stroke="var(--foreground)" strokeWidth={2.2} strokeLinejoin="round" strokeLinecap="round" pointerEvents="none" />
+        <path d={garis} fill="none" stroke="var(--foreground)" strokeWidth={1.6} strokeLinejoin="round" strokeLinecap="round" pointerEvents="none" />
         {tren.map((t, i) => t.nilai !== null && (n <= 31 || i === akhir) && (
-          <circle key={t.tanggal} cx={x(i)} cy={yp(t.nilai)} r={i === akhir ? 4 : 2.4} fill={i === akhir ? 'var(--card)' : 'var(--foreground)'} stroke="var(--foreground)" strokeWidth={i === akhir ? 2 : 0} pointerEvents="none" />
+          <circle key={t.tanggal} cx={x(i)} cy={yp(t.nilai)} r={i === aktif ? 4 : i === akhir ? 3.2 : 1.9} fill={i === akhir || i === aktif ? 'var(--card)' : 'var(--foreground)'} stroke="var(--foreground)" strokeWidth={i === akhir || i === aktif ? 1.6 : 0} pointerEvents="none" />
         ))}
       </svg>
+      {pilih && aktif !== null && (
+        <TipGrafik kiri={x(aktif) / W} judul={tanggal(pilih.tanggal)} baris={[
+          ['Pesanan selesai', teksAngka(Number(pilih.selesai))],
+          ['Ketepatan antar', teksPct(pct(Number(pilih.ontime), Number(pilih.selesai)))],
+          ['Terlambat', teksAngka(Number(pilih.late))],
+        ]} />
+      )}
+      </div>
       <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
         {adaShift ? (
           <>

@@ -291,3 +291,20 @@ export function KolomBertumpuk(p: Omit<Parameters<typeof KolomBertumpukSvg>[0], 
 export function Dumbbell(p: Omit<Parameters<typeof DumbbellSvg>[0], 'W'>) {
   return <Ukur>{(W) => <DumbbellSvg {...p} W={W} />}</Ukur>
 }
+
+// Tooltip grafik yang bisa disorot atau diklik: kotak kecil di atas kolom yang aktif. kiri = posisi kolom 0..1 dari lebar grafik.
+// Dibuat HTML (bukan <title>) supaya langsung muncul dan terbaca di layar sentuh; menjepit ke tepi supaya tidak terpotong.
+export function TipGrafik({ kiri, judul, baris }: { kiri: number; judul: string; baris: [string, string, string?][] }) {
+  const geser = kiri < 0.18 ? '0%' : kiri > 0.82 ? '-100%' : '-50%'
+  return (
+    <div className="pointer-events-none absolute top-1 z-10 min-w-40 rounded-lg border border-border bg-card px-3 py-2 text-xs shadow-lg" style={{ left: `${kiri * 100}%`, transform: `translateX(${geser})` }} role="status">
+      <div className="mb-1 font-semibold text-foreground">{judul}</div>
+      {baris.map(([k, v, warna]) => (
+        <div key={k} className="flex items-center justify-between gap-4">
+          <span className="text-muted-foreground">{warna && <b style={{ color: warna }}>■ </b>}{k}</span>
+          <span className="font-medium text-foreground">{v}</span>
+        </div>
+      ))}
+    </div>
+  )
+}

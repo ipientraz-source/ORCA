@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { MenuUnduh } from './menu-unduh'
 import { Building2, Copy, Layers, TrendingDown, TrendingUp } from 'lucide-react'
 import { sb, useRows, Err, Kosong, Select, Stat, usePage, Pagination, toCsv, download, toast, today, addDays, tanggal, useGayaAktif } from './lib'
-import { Dumbbell, KolomBertumpuk, trenLinear, teksLaju } from './chart-formal'
+import { Dumbbell, KolomBertumpuk, TipGrafik, trenLinear, teksLaju } from './chart-formal'
 
 type Harian = { tanggal: string; pagi: number; tengah: number; siang: number; jml_ds: number }
 type PerDs = {
@@ -46,10 +46,13 @@ export function Grafik({ data, ubahHari }: { data: Harian[]; ubahHari: Map<strin
   const bw = (w / n) * 0.72
   const x = (i: number) => L + (w / n) * (i + 0.5)
   const langkah = Math.ceil(n / 8)
+  const [aktif, setAktif] = useState<number | null>(null) // hari yang disorot atau diklik: tooltip
+  const pilih = aktif !== null ? data[aktif] : null
   const garisTotal = data.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(tot(d)).toFixed(1)}`).join(' ')
   return (
     <div>
-      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxHeight: 300 }} className="mx-auto block" role="img" aria-label={`Tren budget harian${tren ? `, trendline ${teksLaju(tren.m)}` : ''}`}>
+      <div className="relative">
+      <svg viewBox={`0 0 ${W} ${H}`} width="100%" style={{ maxHeight: 300 }} className="mx-auto block" role="img" onMouseLeave={() => setAktif(null)} aria-label={`Tren budget harian${tren ? `, trendline ${teksLaju(tren.m)}` : ''}. Arahkan atau klik sebuah hari untuk melihat angkanya`}>
         <defs>
           <linearGradient id="bt-silinder" x1="0" x2="1" y1="0" y2="0">
             <stop offset="0" stopColor="#fff" stopOpacity="0.42" />
@@ -77,9 +80,8 @@ export function Grafik({ data, ubahHari }: { data: Harian[]; ubahHari: Map<strin
                 <rect x={x(i) - bw / 2} y={y(ps + tg + sg)} width={bw} height={y(ps + tg) - y(ps + tg + sg)} fill={WARNA.siang} rx={bw > 5 ? 2 : 0} />
                 <rect className="bt-kilau" x={x(i) - bw / 2} y={y(ps + tg + sg)} width={bw} height={T + h - y(ps + tg + sg)} fill="url(#bt-silinder)" rx={bw > 5 ? 2 : 0} pointerEvents="none" />
               </g>
-              <rect x={x(i) - w / n / 2} y={T} width={w / n} height={h} fill="transparent">
-                <title>{`${tanggal(d.tanggal)}: total ${tot(d)} rider (pagi ${ps}, middle ${tg}, siang ${sg}) · ${d.jml_ds} DS berbudget${ban ? ` · ${ban} perubahan` : ''}`}</title>
-              </rect>
+              {aktif === i && <rect x={x(i) - w / n / 2} y={T} width={w / n} height={h} fill="var(--foreground)" fillOpacity={0.08} pointerEvents="none" />}
+              <rect x={x(i) - w / n / 2} y={T} width={w / n} height={h} fill="transparent" style={{ cursor: 'pointer' }} onMouseEnter={() => setAktif(i)} onClick={() => setAktif(aktif === i ? null : i)} />
               {ban > 0 && <circle cx={x(i)} cy={y(tot(d)) - 6} r={2.8} fill="var(--foreground)"><title>{`${ban} perubahan budget pada ${tanggal(d.tanggal)}`}</title></circle>}
               {(i % langkah === 0 || i === n - 1) && <text x={x(i)} y={H - 10} textAnchor="middle" fontSize={10} fill="var(--muted-foreground)">{tanggal(d.tanggal).replace(/ 20\d\d$/, '')}</text>}
             </g>
@@ -89,6 +91,15 @@ export function Grafik({ data, ubahHari }: { data: Harian[]; ubahHari: Map<strin
         {data.length > 0 && <circle cx={x(n - 1)} cy={y(tot(data[n - 1]))} r={4} fill="var(--card)" stroke="var(--foreground)" strokeWidth={2} pointerEvents="none" />}
         {tren && <path d={`M${x(0).toFixed(1)} ${y(tren.c).toFixed(1)} L${x(n - 1).toFixed(1)} ${y(tren.c + tren.m * (n - 1)).toFixed(1)}`} fill="none" stroke="var(--warning)" strokeWidth={2.4} strokeDasharray="7 6" strokeLinecap="round" pointerEvents="none" />}
       </svg>
+      {pilih && aktif !== null && (
+        <TipGrafik kiri={x(aktif) / W} judul={tanggal(pilih.tanggal)} baris={[
+          ['Total rider', String(tot(pilih))],
+          ['Pagi', String(pilih.pagi), WARNA.pagi], ['Middle', String(pilih.tengah), WARNA.tengah], ['Siang', String(pilih.siang), WARNA.siang],
+          ['DS berbudget', String(pilih.jml_ds)],
+          ...((ubahHari.get(pilih.tanggal) ?? 0) ? [['Perubahan budget', String(ubahHari.get(pilih.tanggal))] as [string, string]] : []),
+        ]} />
+      )}
+      </div>
       <div className="mt-2 flex flex-wrap gap-4 text-xs text-muted-foreground">
         <span><b style={{ color: WARNA.pagi }}>■</b> Pagi</span>
         <span><b style={{ color: WARNA.tengah }}>■</b> Middle</span>
