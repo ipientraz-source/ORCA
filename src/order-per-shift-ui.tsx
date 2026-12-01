@@ -1,9 +1,9 @@
-// Order per shift (Super-admin, tab di Data Klien): order klien hanya berisi total per rider per hari, jadi di sini ditabrakkan dengan shift dari clock-in BO
+// Order per shift (Super-admin, di Order Report: sumber "Order per shift (estimasi)"): order klien hanya berisi total per rider per hari, jadi di sini ditabrakkan dengan shift dari clock-in BO
 // (RPC order_per_shift_rider, migrasi 0094). Rider satu shift = persis. Rider dua shift = ESTIMASI (total hari dibagi menurut rata-rata rider satu shift di DS
 // dan hari yang sama, atau sama rata bila tidak ada pembanding). Clock-in kurang dari 3 jam tidak dihitung masuk, jadi ordernya tampil tanpa shift.
 import { useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
-import { sb, useRows, Err, Kosong, Select, usePage, Pagination, toCsv, download, today, addDays, tanggal } from './lib'
+import { sb, useRows, Err, Kosong, Field, Select, usePage, Pagination, toCsv, download, today, addDays, tanggal } from './lib'
 import { ambilSemua } from './laporan-order'
 
 type Klien = { id: string; nama: string }
@@ -102,6 +102,21 @@ export function OrderPerShift({ klien }: { klien: Klien }) {
           <Pagination {...pg} />
         </div>
       )}
+    </div>
+  )
+}
+
+// Pintu masuk di Order Report (Super-admin): pilih klien, lalu tabel order per shift klien itu.
+export function OrderPerShiftMenu() {
+  const klien = useRows<Klien>(() => sb.from('klien').select('id,nama').order('nama'), [])
+  const [id, setId] = useState('')
+  const pilih = klien.rows.find((k) => k.id === (id || klien.rows[0]?.id))
+  if (klien.err) return <Err msg={klien.err} />
+  if (!pilih) return <Kosong teks="Belum ada klien" hint="Tambahkan klien dan unggah datanya di Data Import, tab Klien." />
+  return (
+    <div className="space-y-4">
+      {klien.rows.length > 1 && <Field label="Klien"><Select className="w-64 max-w-full" value={pilih.id} onChange={setId} opsi={klien.rows.map((k) => ({ value: k.id, label: k.nama }))} /></Field>}
+      <OrderPerShift key={pilih.id} klien={pilih} />
     </div>
   )
 }
