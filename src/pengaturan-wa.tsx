@@ -2,7 +2,7 @@
 // Tiap pesan punya isi (jenis), shift, jam, hari atau tanggal bulanan, cakupan DS, dan grup tujuannya sendiri.
 // Disimpan di tabel pesan_wa; saklar utama di pengaturan_wa. Pengiriman dilakukan fungsi kirim-laporan (cron tiap 5 menit, sesi 'auto'); riwayat dari log_wa.
 import { useEffect, useMemo, useState } from 'react'
-import { sb, useRows, ok, toast, konfirmasi, Err, Field, Kosong, Select, usePage, Pagination } from './lib'
+import { sb, useRows, ok, toast, konfirmasi, Err, Field, InputJam, Kosong, Select, usePage, Pagination } from './lib'
 
 const FORMAT_GRUP = /^\d+(-\d+)?@g\.us$/
 const JENIS = [
@@ -280,7 +280,7 @@ function EditorPesan({ m, dsl, arl, grupOpsi, muatGrup, onUlang, namaGrup, reloa
         )}
         {perShift && <Field label="Shift"><Select value={shift} onChange={setShift} opsi={SHIFT} /></Field>}
         <Field label="Jam kirim (WIB)" hint="Pesan tiba antara jam ini sampai 5 menit sesudahnya.">
-          <input type="time" className="inp !w-32" value={jam} onChange={(e) => setJam(e.target.value)} />
+          <InputJam value={jam} onChange={setJam} />
         </Field>
       </div>
       {kustom && (
