@@ -2,7 +2,7 @@
 // pasangkan hub baru ke DS (atau buat DS baru), lihat ringkasan, dan atur jam shift untuk menilai tepat waktu. BO adalah sumber daftar DS.
 // Yang disimpan hanya kode mitra, hub, jam masuk dan keluar (NIK, nama, selfie, dan GPS tidak dibawa). Penilaian shift dan tepat waktu dilakukan Orca, bukan BO.
 import { useEffect, useMemo, useState } from 'react'
-import { MenuUnduh } from './menu-unduh'
+import { Download } from 'lucide-react'
 import { sb, today, addDays, hari, tanggal, useRows, ok, toast, Err, Field, InputJam, Kosong, Select, usePage, Pagination, toCsv, download } from './lib'
 import { persenBo, teksPersen, type AktualBo } from './aktual-bo'
 import { SelShift } from './aktual-bo-ui'
@@ -10,6 +10,13 @@ import { DaftarClockin } from './kehadiran-bo-daftar'
 import { RiwayatKoreksiClockin } from './kehadiran-bo-koreksi'
 
 const BARU = '__baru__'
+const RENTANG_UNDUH = [
+  { value: 'tgl', label: 'Tanggal yang dipilih' },
+  { value: '7', label: '7 hari terakhir' },
+  { value: '30', label: '30 hari terakhir' },
+  { value: '90', label: '3 bulan terakhir' },
+  { value: 'bebas', label: 'Pilih tanggal sendiri' },
+]
 
 type Ds = { id: string; nama: string; hub_bo: string | null }
 type Atur = { mulai_pagi: string; mulai_tengah: string; mulai_siang: string; toleransi_menit: number; batas_pagi: string; batas_tengah: string }
@@ -70,6 +77,14 @@ export function KehadiranBo({ bacaSaja = false }: { bacaSaja?: boolean }) {
   const tglOpsi = Array.from({ length: 14 }, (_, i) => addDays(hariIni, -i))
   const ring = useRows<AktualBo>(() => sb.rpc('aktual_bo', { p_dari: tgl, p_sampai: tgl }), [tgl])
   const barisTgl = ring.rows
+  // Periode unduhan sendiri (tidak ikut tanggal tabel): tanggal tabel, 7/30/90 hari terakhir, atau rentang bebas
+  const [rUnduh, setRUnduh] = useState('tgl')
+  const [uDari, setUDari] = useState(addDays(hariIni, -6))
+  const [uSampai, setUSampai] = useState(hariIni)
+  const [mengunduh, setMengunduh] = useState(false)
+  const [u1, u2] = rUnduh === 'tgl' ? [tgl, tgl] : rUnduh === 'bebas' ? [uDari, uSampai] : [addDays(hariIni, 1 - Number(rUnduh)), hariIni]
+  const salahUnduh = !u1 || !u2 || u1 > u2 || (new Date(u2).getTime() - new Date(u1).getTime()) / 864e5 > 92
+  const unduh = async () => { setMengunduh(true); try { await unduhRingkasan(u1, u2) } finally { setMengunduh(false) } }
   const pg = usePage(barisTgl, [tgl])
 
   // Tanpa pasangan: hub baru ditanyakan dulu. Dengan pasangan (peta): hub dipasangkan atau dibuatkan DS baru, lalu data disimpan.
@@ -173,10 +188,17 @@ export function KehadiranBo({ bacaSaja = false }: { bacaSaja?: boolean }) {
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <b className="flex-1">Ringkasan clock-in per shift</b>
           <Select className="w-56" value={tgl} onChange={setTgl} opsi={tglOpsi.map((t) => ({ value: t, label: t === hariIni ? `${hari(t)} (hari ini)` : hari(t) }))} />
-          <MenuUnduh label="Unduh CSV" item={[
-            { label: 'Tanggal ini', aksi: () => unduhRingkasan(tgl, tgl) },
-            ...[7, 14, 30].map((n) => ({ label: `${n} hari terakhir`, aksi: () => unduhRingkasan(addDays(hariIni, 1 - n), hariIni) })),
-          ]} />
+        </div>
+        <div className="mb-3 flex flex-wrap items-end gap-3 border-b border-border pb-3">
+          <div><span className="mb-1 block text-xs text-muted-foreground">Periode unduhan</span><Select className="w-52" value={rUnduh} onChange={setRUnduh} opsi={RENTANG_UNDUH} /></div>
+          {rUnduh === 'bebas' && (
+            <>
+              <div><span className="mb-1 block text-xs text-muted-foreground">Dari</span><input type="date" className="inp !w-40" value={uDari} max={hariIni} onChange={(e) => setUDari(e.target.value)} /></div>
+              <div><span className="mb-1 block text-xs text-muted-foreground">Sampai</span><input type="date" className="inp !w-40" value={uSampai} max={hariIni} onChange={(e) => setUSampai(e.target.value)} /></div>
+            </>
+          )}
+          <button className="btn2 inline-flex items-center gap-2" disabled={salahUnduh || mengunduh} onClick={unduh}><Download size={14} />{mengunduh ? 'Menyiapkan…' : 'Unduh CSV'}</button>
+          <span className="pb-2 text-xs text-muted-foreground">{salahUnduh ? 'Periksa tanggal (maksimal 92 hari).' : `${tanggal(u1)} s/d ${tanggal(u2)}: budget, actual, selisih, dan tepat waktu per DS per shift`}</span>
         </div>
         {!barisTgl.length ? (
           <Kosong teks="Belum ada data kehadiran BO di tanggal ini" hint="Tekan Sinkron sekarang di atas, atau pilih tanggal lain (14 hari terakhir)." />
