@@ -20,6 +20,7 @@ import { DaftarJadwal } from './daftarjadwal'
 import { ImporData } from './impor-data-ui'
 import { LihatKlienCtx, RiwayatKlien, UnggahKlien } from './data-klien-ui'
 import { DashboardKlien, DetailOrder } from './dashboard-klien-ui'
+import { AttendanceKlien } from './attendance-klien-ui'
 import { LencanaPengajuan } from './pengajuan'
 import { HudOrbit } from './hud-orbit'
 
@@ -42,10 +43,11 @@ const SUPER: Tab[] = [
   { nama: 'Access Control', desc: 'Pengguna per peran. Status Arcon dan Captain hanya diubah Super-admin.', Icon: UserCog, View: () => <Pengguna /> },
   { nama: 'Activity Log', desc: 'Semua aktivitas sistem beserta waktu dan pelakunya', Icon: History, View: () => <Riwayat /> },
 ]
-// Akun klien: HANYA tiga menu ini. Menu lain tidak dirender dan tidak ada jalan masuknya; pembatasan datanya ada di database.
+// Akun klien: HANYA menu ini. Menu lain tidak dirender dan tidak ada jalan masuknya; pembatasan datanya ada di database.
 const KLIEN: Tab[] = [
   { nama: 'Dashboard', desc: 'Performance pengantaran di toko Anda', Icon: LayoutDashboard, View: ({ me }) => <DashboardKlien klienId={me.klien_id as string} /> },
   { nama: 'Detail Order', desc: 'Order per rider per hari dan per toko, persis seperti yang Anda unggah', Icon: ListChecks, View: ({ me }) => <DetailOrder klienId={me.klien_id as string} /> },
+  { nama: 'Dash Attendance', desc: 'Kehadiran rider di toko Anda: rider masuk dibanding kebutuhan per shift, dan daftar clock-in', Icon: UserCheck, View: ({ me }) => <AttendanceKlien klienId={me.klien_id as string} /> },
   { nama: 'Unggah Data', desc: 'Unggah Data Performance harian dari sistem Anda', Icon: FileUp, View: ({ me }) => <UnggahKlien klienId={me.klien_id as string} /> },
   { nama: 'Riwayat Unggahan', desc: 'Daftar unggahan yang pernah Anda lakukan', Icon: History, View: ({ me }) => <RiwayatKlien klienId={me.klien_id as string} /> },
 ]
