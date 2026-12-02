@@ -6,6 +6,7 @@ import { sb, today, addDays, hari, tanggal, useRows, ok, toast, Err, Field, Koso
 import { persenBo, teksPersen, type AktualBo } from './aktual-bo'
 import { SelShift } from './aktual-bo-ui'
 import { DaftarClockin } from './kehadiran-bo-daftar'
+import { RiwayatKoreksiClockin } from './kehadiran-bo-koreksi'
 
 const BARU = '__baru__'
 
@@ -192,6 +193,7 @@ export function KehadiranBo({ bacaSaja = false }: { bacaSaja?: boolean }) {
       </div>
 
       <DaftarClockin ds={dsl.rows} />
+      <RiwayatKoreksiClockin />
 
       <JamShift bacaSaja={bacaSaja} />
     </div>
