@@ -2,7 +2,8 @@
 // pasangkan hub baru ke DS (atau buat DS baru), lihat ringkasan, dan atur jam shift untuk menilai tepat waktu. BO adalah sumber daftar DS.
 // Yang disimpan hanya kode mitra, hub, jam masuk dan keluar (NIK, nama, selfie, dan GPS tidak dibawa). Penilaian shift dan tepat waktu dilakukan Orca, bukan BO.
 import { useEffect, useMemo, useState } from 'react'
-import { sb, today, addDays, hari, tanggal, useRows, ok, toast, Err, Field, Kosong, Select, usePage, Pagination } from './lib'
+import { MenuUnduh } from './menu-unduh'
+import { sb, today, addDays, hari, tanggal, useRows, ok, toast, Err, Field, InputJam, Kosong, Select, usePage, Pagination, toCsv, download } from './lib'
 import { persenBo, teksPersen, type AktualBo } from './aktual-bo'
 import { SelShift } from './aktual-bo-ui'
 import { DaftarClockin } from './kehadiran-bo-daftar'
@@ -24,6 +25,22 @@ const mirip = (a: string, b: string) => {
   const x = kunci(a), y = kunci(b)
   const irisan = [...x].filter((k) => y.has(k)).length
   return irisan / ([...new Set([...x, ...y])].length || 1)
+}
+
+// Unduh actual vs budget per tanggal, per DS, dan per shift untuk satu rentang (semua DS, bukan hanya halaman yang tampil). Rentang dibatasi 92 hari oleh aktual_bo.
+async function unduhRingkasan(dari: string, sampai: string) {
+  const { data, error } = await sb.rpc('aktual_bo', { p_dari: dari, p_sampai: sampai })
+  if (error) return toast(error.message)
+  const baris = ((data ?? []) as AktualBo[]).sort((a, b) => a.tanggal.localeCompare(b.tanggal) || a.ds_nama.localeCompare(b.ds_nama))
+  if (!baris.length) return toast('Tidak ada data kehadiran BO pada rentang ini')
+  download(`actual-vs-budget_${dari}_${sampai}.csv`, toCsv(baris.map((r) => ({
+    tanggal: r.tanggal, ds: r.ds_nama,
+    budget_total: r.kebutuhan, actual_total: r.hadir, selisih_total: r.hadir - r.kebutuhan, tepat_total: r.tepat, tepat_persen: teksPersen(persenBo(r.tepat, r.hadir)),
+    budget_pagi: r.b_pagi, actual_pagi: r.h_pagi, selisih_pagi: r.h_pagi - r.b_pagi, tepat_pagi: r.t_pagi,
+    budget_middle: r.b_tengah, actual_middle: r.h_tengah, selisih_middle: r.h_tengah - r.b_tengah, tepat_middle: r.t_tengah,
+    budget_siang: r.b_siang, actual_siang: r.h_siang, selisih_siang: r.h_siang - r.b_siang, tepat_siang: r.t_siang,
+    belum_ada_di_orca: r.tanpa_orca,
+  }))))
 }
 
 // bacaSaja = tampilan Arcon: hanya melihat clock-in DS yang dipegangnya (datanya sudah dibatasi database); sinkron manual dan ubah jam shift hanya Super-admin
@@ -156,6 +173,10 @@ export function KehadiranBo({ bacaSaja = false }: { bacaSaja?: boolean }) {
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <b className="flex-1">Ringkasan clock-in per shift</b>
           <Select className="w-56" value={tgl} onChange={setTgl} opsi={tglOpsi.map((t) => ({ value: t, label: t === hariIni ? `${hari(t)} (hari ini)` : hari(t) }))} />
+          <MenuUnduh label="Unduh CSV" item={[
+            { label: 'Tanggal ini', aksi: () => unduhRingkasan(tgl, tgl) },
+            ...[7, 14, 30].map((n) => ({ label: `${n} hari terakhir`, aksi: () => unduhRingkasan(addDays(hariIni, 1 - n), hariIni) })),
+          ]} />
         </div>
         {!barisTgl.length ? (
           <Kosong teks="Belum ada data kehadiran BO di tanggal ini" hint="Tekan Sinkron sekarang di atas, atau pilih tanggal lain (14 hari terakhir)." />
@@ -218,7 +239,7 @@ function JamShift({ bacaSaja }: { bacaSaja: boolean }) {
     if (berhasil) { toast.ok('Jam shift tersimpan'); p.reload() }
   }
   const kolom = (label: string, k: keyof Atur, hint?: string) => (
-    <Field label={label} hint={hint}><input type="time" className="inp !w-32" value={String(f[k])} disabled={bacaSaja} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Field>
+    <Field label={label} hint={hint}><InputJam value={String(f[k])} disabled={bacaSaja} onChange={(v) => setF({ ...f, [k]: v })} /></Field>
   )
   return (
     <details className="card !mb-0 space-y-3">

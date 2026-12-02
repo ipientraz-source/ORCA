@@ -613,6 +613,16 @@ export const Err = ({ msg }: { msg: string }) =>
   msg ? <p className="text-danger text-sm mb-3 bg-danger-soft border border-danger/30 rounded-md px-3 py-2">{ramah(msg)}</p> : null
 
 // Kolom isian berlabel + penjelasan fungsinya, supaya jelas untuk apa tiap kolom
+// Jam format 24 jam (HH:MM). <input type="time"> mengikuti bahasa perangkat dan bisa tampil AM/PM, jadi dipakai kolom teks: ketik 4 angka, titik dua otomatis.
+export function InputJam({ value, onChange, disabled = false }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
+  return (
+    <input
+      className="inp !w-24 text-center tabular-nums" inputMode="numeric" placeholder="HH:MM" maxLength={5} disabled={disabled} value={value}
+      onChange={(e) => { const d = e.target.value.replace(/\D/g, '').slice(0, 4); onChange(d.length > 2 ? `${d.slice(0, 2)}:${d.slice(2)}` : d) }}
+    />
+  )
+}
+
 export const Field = ({ label, hint, children, className = '' }: { label: string; hint?: string; children: ReactNode; className?: string }) => (
   <div className={className}>
     <label className="lbl">{label}</label>
