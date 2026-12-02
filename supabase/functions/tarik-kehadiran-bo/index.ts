@@ -171,9 +171,18 @@ Deno.serve(async (req) => {
       const r = data as typeof total
       total.baris_baru += r.baris_baru; total.baris_diperbarui += r.baris_diperbarui; total.ds_dibuat += r.ds_dibuat; total.ds_dipasang += r.ds_dipasang; total.rider_baru += r.rider_baru ?? 0
     }
-    const ringkas = `${dari} s/d ${sampai}: ${baris.length} baris dari BO, ${total.baris_baru} baru, ${total.baris_diperbarui} diperbarui, ${Math.max(0, baris.length - total.baris_baru - total.baris_diperbarui)} tanpa perubahan, ${total.rider_baru} rider baru${zonaTakDikenal ? `, ${zonaTakDikenal} zona waktu tidak dikenal (dianggap WIB)` : ''}`
+
+    // 5. Data terbaru dari BO menimpa yang lama: baris api di rentang ini yang tidak lagi dikirim BO (jam masuk dikoreksi di BO) dihapus, supaya satu clock-in
+    //    tidak tercatat dua kali. Hanya bila tarikan lengkap (tidak terpotong MAKS_HALAMAN) dan tidak kosong; pengaman lain ada di pangkas_kehadiran_bo (0096).
+    //    Kegagalan di sini tidak menggagalkan sinkron (data sudah tersimpan); alasannya dicatat di ringkasan.
+    let pangkas: { dihapus: number; dilewati?: string } = { dihapus: 0, dilewati: 'tarikan_tidak_lengkap' }
+    if ((pg.lastPage ?? pg.last_page ?? 1) <= MAKS_HALAMAN && baris.length > 0) {
+      const { data, error } = await admin.rpc('pangkas_kehadiran_bo', { p_dari: dari, p_sampai: sampai, p_kunci: baris.map((r) => ({ hub: r.hub, kode_mtr: r.kode_mtr, masuk_wib: r.masuk_wib })) })
+      pangkas = error ? { dihapus: 0, dilewati: `galat: ${error.message}`.slice(0, 120) } : (data as typeof pangkas)
+    }
+    const ringkas = `${dari} s/d ${sampai}: ${baris.length} baris dari BO, ${total.baris_baru} baru, ${total.baris_diperbarui} diperbarui, ${Math.max(0, baris.length - total.baris_baru - total.baris_diperbarui)} tanpa perubahan, ${total.rider_baru} rider baru${zonaTakDikenal ? `, ${zonaTakDikenal} zona waktu tidak dikenal (dianggap WIB)` : ''}${pangkas.dihapus ? `, ${pangkas.dihapus} baris lama ditimpa` : ''}${pangkas.dilewati && pangkas.dilewati !== 'kosong' ? `, penimpaan dilewati (${pangkas.dilewati})` : ''}`
     await catat('berhasil', ringkas)
-    return json({ rentang: { dari, sampai }, ditarik: baris.length, dilewati, hub: hubs.length, zona_tak_dikenal: zonaTakDikenal, ...total })
+    return json({ rentang: { dari, sampai }, ditarik: baris.length, dilewati, hub: hubs.length, zona_tak_dikenal: zonaTakDikenal, ...total, ditimpa: pangkas.dihapus, penimpaan_dilewati: pangkas.dilewati ?? null })
   } catch (e) {
     const pesan = (e as Error).message || 'Sinkron gagal'
     await catat('gagal', pesan)
