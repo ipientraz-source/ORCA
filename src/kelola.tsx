@@ -97,7 +97,7 @@ export function Kelola() {
       <ArconTim arcons={rs.rows.filter((r) => r.peran === 'arcon')} captains={rs.rows.filter((r) => r.peran === 'captain' && r.status === 'aktif')} semuaDs={dsl.rows} reload={() => { dsl.reload(); rs.reload() }} />
       <AkunTim peran="recruiter" judul="Recruiter" ket="Tim rekrutmen: mengelola kandidat rider dan menerimanya jadi rider. Hanya melihat menu Talent Pipeline. Jumlahnya boleh lebih dari satu." orang={rs.rows.filter((r) => r.peran === 'recruiter')} reload={rs.reload} />
       <AkunTim peran="super_admin" judul="Super-admin" ket="Bisa melihat semua DS dan mengatur sistem. Jumlahnya boleh lebih dari satu." orang={rs.rows.filter((r) => r.peran === 'super_admin')} reload={rs.reload} />
-      <AkunTim peran="klien" judul="Klien" ket="Akun login klien: masuk dengan email dan hanya melihat Dashboard, Detail Order, Unggah Data, dan Riwayat milik kliennya sendiri (tidak ada akses ke data internal). Satu klien boleh punya beberapa akun. Nonaktifkan di menu Pengguna." orang={rs.rows.filter((r) => r.peran === 'klien')} klienList={kl.rows} reload={rs.reload} />
+      <AkunTim peran="klien" judul="Klien" ket="Akun login klien: masuk dengan email dan hanya melihat Dashboard, Detail Order, Dash Attendance, Unggah Data, dan Riwayat milik kliennya sendiri (tidak ada akses ke data internal). Satu klien boleh punya beberapa akun. Nonaktifkan di menu Pengguna." orang={rs.rows.filter((r) => r.peran === 'klien')} klienList={kl.rows} reload={rs.reload} />
     </div>
   )
 }
