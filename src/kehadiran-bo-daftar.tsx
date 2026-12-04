@@ -52,7 +52,7 @@ export function DaftarClockin({ ds }: { ds: Ds[] }) {
   const [dari, setDari] = useState(addDays(hariIni, -6))
   const [sampai, setSampai] = useState(hariIni)
   const [q, setQ] = useState('')
-  const [fDs, setFDs] = useState('')
+  const [fDs, setFDs] = useState<string[]>([])
   const [fShift, setFShift] = useState('')
   const [fTepat, setFTepat] = useState('')
 
@@ -94,13 +94,13 @@ export function DaftarClockin({ ds }: { ds: Ds[] }) {
 
   const kata = q.trim().toLowerCase()
   const baris = useMemo(() => semua.filter((r) =>
-    (!fDs || r.ds_id === fDs) && (!fShift || r.shift === fShift) && (!fTepat || (fTepat === 'tepat') === r.tepat)
+    (!fDs.length || (r.ds_id != null && fDs.includes(r.ds_id))) && (!fShift || r.shift === fShift) && (!fTepat || (fTepat === 'tepat') === r.tepat)
     && (!kata || r.nama.toLowerCase().includes(kata) || r.kode_mtr.toLowerCase().includes(kata))), [semua, fDs, fShift, fTepat, kata])
   const pg = usePage(baris, [d1, d2, q, fDs, fShift, fTepat])
 
   const dsOpsi = useMemo(() => {
     const ada = new Set(semua.map((r) => r.ds_id))
-    return [{ value: '', label: 'Semua DS' }, ...ds.filter((d) => ada.has(d.id)).map((d) => ({ value: d.id, label: d.nama }))]
+    return ds.filter((d) => ada.has(d.id)).map((d) => ({ value: d.id, label: d.nama }))
   }, [semua, ds])
 
   // Progres fulfilment DS per hari dan per shift (RPC aktual_bo, angka sama dengan Dashboard BO) ikut di tiap baris CSV; diambil saat unduh saja
@@ -141,7 +141,7 @@ export function DaftarClockin({ ds }: { ds: Ds[] }) {
           <Search size={14} className="pointer-events-none absolute bottom-3 left-2.5 text-muted-foreground" />
           <input className="inp w-full !pl-8" placeholder="Nama atau kode mitra" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
-        <div><span className="mb-1 block text-xs text-muted-foreground">DS</span><Select className="w-64" value={fDs} onChange={setFDs} opsi={dsOpsi} cari /></div>
+        <div><span className="mb-1 block text-xs text-muted-foreground">DS</span><Select className="w-64" multi value={fDs} onChange={setFDs} opsi={dsOpsi} placeholder="Semua DS" cari /></div>
         <div><span className="mb-1 block text-xs text-muted-foreground">Shift</span>
           <Select className="w-36" value={fShift} onChange={setFShift} opsi={[{ value: '', label: 'Semua shift' }, ...(['pagi', 'tengah', 'siang'] as Shift[]).map((s) => ({ value: s, label: NAMA_SHIFT[s] }))]} /></div>
         <div><span className="mb-1 block text-xs text-muted-foreground">Status</span>

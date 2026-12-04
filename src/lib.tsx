@@ -458,16 +458,22 @@ export function RiderPick({
 // Pilihan (dropdown) bertema: bisa dicari, bisa dipakai dengan keyboard (↑ ↓ Enter Esc),
 // dan daftarnya tidak terpotong di dalam tabel karena ditampilkan lewat portal.
 export type Opsi = { value: string; label: string }
-export function Select({ value, onChange, opsi, placeholder = 'Pilih…', className = '', disabled = false, cari, lebarMin = 320 }: {
-  value: string
-  onChange: (v: string) => void
+type SelectBase = {
   opsi: Opsi[]
   placeholder?: string
   className?: string
   disabled?: boolean
   cari?: boolean // paksa tampilkan kolom cari; default: otomatis bila opsi > 7
   lebarMin?: number // lebar minimum daftar (px); default 320, daftar pendek (mis. pilihan tema) boleh lebih sempit
-}) {
+}
+// multi: pilih banyak sekaligus; value jadi string[], klik mencentang/membuka-centang dan daftar tetap terbuka.
+export type SelectProps =
+  | (SelectBase & { multi?: false; value: string; onChange: (v: string) => void })
+  | (SelectBase & { multi: true; value: string[]; onChange: (v: string[]) => void })
+export function Select(props: SelectProps) {
+  const { opsi, placeholder = 'Pilih…', className = '', disabled = false, cari, lebarMin = 320 } = props
+  const multi = props.multi === true
+  const vals = multi ? props.value : props.value ? [props.value] : []
   const [buka, setBuka] = useState(false)
   const [q, setQ] = useState('')
   const [aktif, setAktif] = useState(0)
@@ -477,7 +483,9 @@ export function Select({ value, onChange, opsi, placeholder = 'Pilih…', classN
   const kolomCari = useRef<HTMLInputElement>(null)
   const bisaCari = cari ?? opsi.length > 7
   const tampil = opsi.filter((o) => !q || o.label.toLowerCase().includes(q.toLowerCase()))
-  const terpilih = opsi.find((o) => o.value === value)
+  const label = multi
+    ? vals.length === 0 ? placeholder : vals.length === 1 ? opsi.find((o) => o.value === vals[0])?.label ?? placeholder : `${vals.length} dipilih`
+    : opsi.find((o) => o.value === props.value)?.label ?? placeholder
 
   // Posisi daftar mengikuti area yang benar-benar terlihat (visualViewport: menyusut saat keyboard HP muncul)
   const hitungPos = (r: DOMRect) => {
@@ -495,15 +503,17 @@ export function Select({ value, onChange, opsi, placeholder = 'Pilih…', classN
   const bukaDaftar = () => {
     setPos(hitungPos(tombol.current!.getBoundingClientRect()))
     setQ('')
-    setAktif(Math.max(0, opsi.findIndex((o) => o.value === value)))
+    setAktif(Math.max(0, opsi.findIndex((o) => o.value === vals[0])))
     setBuka(true)
   }
   const tutup = () => {
     setBuka(false)
     tombol.current?.focus()
   }
+  const emit = props.onChange as (v: string | string[]) => void
   const pilih = (v: string) => {
-    onChange(v)
+    if (multi) { emit(vals.includes(v) ? vals.filter((x) => x !== v) : [...vals, v]); return }
+    emit(v)
     tutup()
   }
 
@@ -559,7 +569,7 @@ export function Select({ value, onChange, opsi, placeholder = 'Pilih…', classN
         onKeyDown={(e) => { if (!buka && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); bukaDaftar() } }}
         className={`inp inline-flex items-center justify-between gap-2 text-left ${buka ? '!border-primary ring-[length:var(--ring-width)] ring-ring/25' : ''} ${className}`}
       >
-        <span className={`truncate ${terpilih ? '' : 'text-muted-foreground/70'}`} title={terpilih?.label}>{terpilih?.label ?? placeholder}</span>
+        <span className={`truncate ${vals.length ? '' : 'text-muted-foreground/70'}`} title={label}>{label}</span>
         <ChevronDown size={16} className={`shrink-0 text-muted-foreground transition-transform ${buka ? 'rotate-180' : ''}`} />
       </button>
       {buka &&
@@ -590,18 +600,32 @@ export function Select({ value, onChange, opsi, placeholder = 'Pilih…', classN
                 <li
                   key={o.value}
                   role="option"
-                  aria-selected={o.value === value}
+                  aria-selected={vals.includes(o.value)}
                   data-aktif={i === aktif}
                   onMouseEnter={() => setAktif(i)}
                   onClick={() => pilih(o.value)}
-                  className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm ${i === aktif ? 'bg-primary-soft text-primary-soft-foreground' : ''} ${o.value === value ? 'font-semibold' : ''}`}
+                  className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm ${i === aktif ? 'bg-primary-soft text-primary-soft-foreground' : ''} ${vals.includes(o.value) ? 'font-semibold' : ''}`}
                 >
+                  {multi && (
+                    <span className={`grid h-4 w-4 shrink-0 place-items-center rounded border ${vals.includes(o.value) ? 'border-primary bg-primary text-primary-foreground' : 'border-border'}`}>
+                      {vals.includes(o.value) && <Check size={12} />}
+                    </span>
+                  )}
                   <span className="flex-1 break-words">{o.label}</span>
-                  {o.value === value && <Check size={14} className="shrink-0 text-primary" />}
+                  {!multi && vals.includes(o.value) && <Check size={14} className="shrink-0 text-primary" />}
                 </li>
               ))}
               {!tampil.length && <li className="px-3 py-4 text-center text-sm text-muted-foreground">Tidak ada yang cocok</li>}
             </ul>
+            {multi && (
+              <div className="flex items-center justify-between gap-2 border-t border-border p-2 text-xs">
+                <span className="text-muted-foreground">{vals.length} dipilih</span>
+                <div className="flex gap-1">
+                  <button type="button" className="btn2 !px-2 !py-1" onClick={() => emit([...new Set([...vals, ...tampil.map((o) => o.value)])])}>Pilih semua</button>
+                  <button type="button" className="btn2 !px-2 !py-1" disabled={!vals.length} onClick={() => emit([])}>Kosongkan</button>
+                </div>
+              </div>
+            )}
           </div>,
           document.body,
         )}
