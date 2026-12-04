@@ -31,7 +31,7 @@ export function AttendanceKlien({ klienId }: { klienId: string }) {
   const [rentang, setRentang] = useState('7')
   const [kDari, setKDari] = useState(addDays(hariIni, -6))
   const [kSampai, setKSampai] = useState(hariIni)
-  const [toko, setToko] = useState('')
+  const [toko, setToko] = useState<string[]>([])
   const [fShift, setFShift] = useState('')
   const [fStatus, setFStatus] = useState('')
   const [cari, setCari] = useState('')
@@ -46,14 +46,14 @@ export function AttendanceKlien({ klienId }: { klienId: string }) {
   const bebas = rentang === 'bebas'
   const [dari, sampai] = bebas ? [kDari, kSampai] : [addDays(hariIni, 1 - Number(rentang)), hariIni]
   const salah = bebas && (!dari || !sampai || dari > sampai || (Date.parse(sampai) - Date.parse(dari)) / 864e5 >= MAKS_HARI)
-  const ds = toko ? [toko] : null
+  const ds = toko.length ? toko : null
 
   const tokoKlien = useRows<Toko>(() => sb.rpc('toko_klien', { p_klien: klienId }), [klienId]) // lewat fungsi: akun klien tidak membaca tabel ds
   const ring = useRows<Ringkas>(() => (salah ? kosong : sb.rpc('kehadiran_klien_ringkasan', { p_klien: klienId, p_dari: dari, p_sampai: sampai, p_ds: ds })), [klienId, dari, sampai, toko, salah])
   const pgRing = usePage(ring.rows, [klienId, dari, sampai, toko])
 
   // Ganti penyaring = kembali ke halaman 1; halaman tersimpan bersama kunci penyaringnya
-  const kunci = [klienId, dari, sampai, toko, fShift, fStatus, cariPakai, ukuran].join('|')
+  const kunci = [klienId, dari, sampai, toko.join(','), fShift, fStatus, cariPakai, ukuran].join('|')
   const [h, setH] = useState({ kunci, hal: 0 })
   const hal = h.kunci === kunci ? h.hal : 0
   const panggil = (limit: number, offset: number) => sb.rpc('kehadiran_klien_daftar', {
@@ -97,7 +97,7 @@ export function AttendanceKlien({ klienId }: { klienId: string }) {
           </>
         )}
         <Field label="Toko">
-          <Select className="w-64 max-w-full" value={toko} onChange={setToko} opsi={[{ value: '', label: `Semua toko (${tokoKlien.rows.length})` }, ...tokoKlien.rows.map((d) => ({ value: d.id, label: d.kode_toko ? `${d.nama} · ${d.kode_toko}` : d.nama }))]} />
+          <Select className="w-64 max-w-full" multi value={toko} onChange={setToko} placeholder={`Semua toko (${tokoKlien.rows.length})`} opsi={tokoKlien.rows.map((d) => ({ value: d.id, label: d.kode_toko ? `${d.nama} · ${d.kode_toko}` : d.nama }))} />
         </Field>
       </div>
       {salah && <p className="text-sm text-danger">Rentang tanggal tidak valid. Tanggal awal tidak boleh setelah tanggal akhir, dan paling lama {MAKS_HARI} hari.</p>}
