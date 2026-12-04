@@ -267,7 +267,7 @@ function DetailIsi({ klien }: { klien: Klien }) {
   const P = usePeriode(klien.id)
   const { rent, dari, sampai, preset, kustomSah } = P
   const dsKlien = useRows<TokoDs>(() => sb.rpc('toko_klien', { p_klien: klien.id }), [klien.id]) // lewat fungsi: akun klien tidak membaca tabel ds
-  const [toko, setToko] = useState('')
+  const [toko, setToko] = useState<string[]>([])
   const [mode, setMode] = useState<'rider' | 'hari'>('rider')
   const [cari, setCari] = useState('')
   const [cariPakai, setCariPakai] = useState('')
@@ -278,11 +278,11 @@ function DetailIsi({ klien }: { klien: Klien }) {
     return () => clearTimeout(t)
   }, [cari])
   // Ganti penyaring = kembali ke halaman 1, tanpa efek tambahan (halaman tersimpan bersama kunci penyaringnya)
-  const kunci = [klien.id, dari, sampai, toko, mode, cariPakai, ukuran].join('|')
+  const kunci = [klien.id, dari, sampai, toko.join(','), mode, cariPakai, ukuran].join('|')
   const [h, setH] = useState({ kunci, hal: 0 })
   const hal = h.kunci === kunci ? h.hal : 0
   const panggil = (limit: number, offset: number) => {
-    const arg = { p_klien: klien.id, p_dari: dari, p_sampai: sampai, p_ds: toko ? [toko] : null, p_limit: limit, p_offset: offset }
+    const arg = { p_klien: klien.id, p_dari: dari, p_sampai: sampai, p_ds: toko.length ? toko : null, p_limit: limit, p_offset: offset }
     return mode === 'rider' ? sb.rpc('dashboard_klien_detail_rider', { ...arg, p_cari: cariPakai || null }) : sb.rpc('dashboard_klien_detail_hari', arg)
   }
   const baris = useRows<BarisDetail>(() => (dari ? panggil(ukuran, hal * ukuran) : kosong), [kunci, hal])
@@ -341,7 +341,7 @@ function DetailIsi({ klien }: { klien: Klien }) {
       <div className="flex flex-wrap items-end gap-3">
         <PilihPeriode p={P} />
         <Field label="Toko">
-          <Select className="w-64 max-w-full" value={toko} onChange={setToko} opsi={[{ value: '', label: `Semua toko (${dsKlien.rows.length})` }, ...dsKlien.rows.map((d) => ({ value: d.id, label: d.kode_toko ? `${d.nama} · ${d.kode_toko}` : d.nama }))]} />
+          <Select className="w-64 max-w-full" multi value={toko} onChange={setToko} placeholder={`Semua toko (${dsKlien.rows.length})`} opsi={dsKlien.rows.map((d) => ({ value: d.id, label: d.kode_toko ? `${d.nama} · ${d.kode_toko}` : d.nama }))} />
         </Field>
         {mode === 'rider' && <Field label="Cari kode mitra"><input className="inp w-44" value={cari} onChange={(e) => setCari(e.target.value)} placeholder="mis. MTR9000" /></Field>}
       </div>
