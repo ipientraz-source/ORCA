@@ -94,18 +94,18 @@ function Isi({ klien }: { klien: Klien }) {
   const P = usePeriode(klien.id)
   const { rent, ada, preset, kustomSah, dari, sampai } = P
   const dsKlien = useRows<TokoDs>(() => sb.rpc('toko_klien', { p_klien: klien.id }), [klien.id]) // lewat fungsi: akun klien tidak membaca tabel ds
-  const [toko, setToko] = useState('')
+  const [toko, setToko] = useState<string[]>([])
   const [laporan, setLaporan] = useState(false)
   const [pd, ps] = dari ? periodeSebelum(dari, sampai) : ['', '']
 
-  const arg = (a: string, b: string) => ({ p_klien: klien.id, p_dari: a, p_sampai: b, p_ds: toko ? [toko] : null })
-  const kini = useRows<Hari>(() => (dari ? sb.rpc('dashboard_klien_harian', arg(dari, sampai)) : kosong), [klien.id, dari, sampai, toko])
-  const lalu = useRows<Hari>(() => (dari ? sb.rpc('dashboard_klien_harian', arg(pd, ps)) : kosong), [klien.id, pd, ps, toko])
+  const arg = (a: string, b: string) => ({ p_klien: klien.id, p_dari: a, p_sampai: b, p_ds: toko.length ? toko : null })
+  const kini = useRows<Hari>(() => (dari ? sb.rpc('dashboard_klien_harian', arg(dari, sampai)) : kosong), [klien.id, dari, sampai, toko.join(',')])
+  const lalu = useRows<Hari>(() => (dari ? sb.rpc('dashboard_klien_harian', arg(pd, ps)) : kosong), [klien.id, pd, ps, toko.join(',')])
   // pecahan order per shift (estimasi dari clock-in BO): hanya untuk mewarnai batang Tren harian; bila gagal, batang tetap satu warna
-  const shift = useRows<ShiftHari>(() => (dari ? sb.rpc('dashboard_klien_shift_harian', arg(dari, sampai)) : kosong), [klien.id, dari, sampai, toko])
-  const perToko = useRows<Toko>(() => (dari ? sb.rpc('dashboard_klien_toko', arg(dari, sampai)) : kosong), [klien.id, dari, sampai, toko])
+  const shift = useRows<ShiftHari>(() => (dari ? sb.rpc('dashboard_klien_shift_harian', arg(dari, sampai)) : kosong), [klien.id, dari, sampai, toko.join(',')])
+  const perToko = useRows<Toko>(() => (dari ? sb.rpc('dashboard_klien_toko', arg(dari, sampai)) : kosong), [klien.id, dari, sampai, toko.join(',')])
   // Data Dash (clock-in BO): klien juga boleh melihatnya untuk tokonya sendiri (cek harian); database membatasi ke toko klien itu
-  const bo = useRows<Bo>(() => (dari ? sb.rpc('dashboard_klien_bo', arg(dari, sampai)) : kosong), [klien.id, dari, sampai, toko])
+  const bo = useRows<Bo>(() => (dari ? sb.rpc('dashboard_klien_bo', arg(dari, sampai)) : kosong), [klien.id, dari, sampai, toko.join(',')])
 
   const galat = rent.err || kini.err || perToko.err
   if (galat) return <Err msg={galat} />
@@ -129,7 +129,7 @@ function Isi({ klien }: { klien: Klien }) {
       <div className="flex flex-wrap items-end gap-3">
         <PilihPeriode p={P} />
         <Field label="Toko">
-          <Select className="w-64 max-w-full" value={toko} onChange={setToko} opsi={[{ value: '', label: `Semua toko (${dsKlien.rows.length})` }, ...dsKlien.rows.map((d) => ({ value: d.id, label: d.kode_toko ? `${d.nama} · ${d.kode_toko}` : d.nama }))]} />
+          <Select className="w-64 max-w-full" multi value={toko} onChange={setToko} placeholder={`Semua toko (${dsKlien.rows.length})`} opsi={dsKlien.rows.map((d) => ({ value: d.id, label: d.kode_toko ? `${d.nama} · ${d.kode_toko}` : d.nama }))} />
         </Field>
         {ada && <button className="btn2 ml-auto" onClick={() => setLaporan(true)} title="Laporan satu bulan penuh, siap dicetak atau disimpan sebagai PDF"><FileText size={16} /> Laporan bulanan</button>}
       </div>
@@ -186,8 +186,8 @@ function Isi({ klien }: { klien: Klien }) {
           </div>
           {adaBo && <TabelKehadiran bo={bo.rows} />}
 
-          <TabelToko toko={perToko.rows} target={target} klien={klien.nama} onPilih={setToko} />
-          {toko && dari && <RincianToko klienId={klien.id} toko={toko} nama={dsKlien.rows.find((d) => d.id === toko)?.nama ?? ''} dari={dari} sampai={sampai} onSemua={() => setToko('')} />}
+          <TabelToko toko={perToko.rows} target={target} klien={klien.nama} onPilih={(id) => setToko([id])} />
+          {toko.length === 1 && dari && <RincianToko klienId={klien.id} toko={toko[0]} nama={dsKlien.rows.find((d) => d.id === toko[0])?.nama ?? ''} dari={dari} sampai={sampai} onSemua={() => setToko([])} />}
         </>
       )}
     </div>
