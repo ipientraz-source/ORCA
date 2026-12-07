@@ -186,6 +186,19 @@ test('rider dua shift (long shift): dibaca per mitra dan per shift, clock-in ula
   assert.equal(a.terpenuhi, 5) // min(5,3) + min(0,1) + min(6,2): kelebihan rider tidak menambah
 })
 
+test('rider dua shift dengan jarak clock-in 4 jam atau lebih tetap terbaca dua shift (0098: dulu minimal 5 jam)', async () => {
+  const T = '2026-11-26' // tanggal yang belum dipakai tes lain di berkas ini
+  // R1: 08:30 lalu 12:45 (jarak 4 jam 15 menit): pagi (telat) dan siang (tepat). Dengan batas lama 5 jam, siang hilang.
+  await masuk(HUB_A, DSA, kode(1), '08:30', T); await masuk(HUB_A, DSA, kode(1), '12:45', T)
+  // R2: 08:30 lalu 12:20 (jarak 3 jam 50 menit): kurang dari 4 jam, clock-in kedua diabaikan, hanya pagi
+  await masuk(HUB_A, DSA, kode(2), '08:30', T); await masuk(HUB_A, DSA, kode(2), '12:20', T)
+  try {
+    const a = (await aktual(T, T)).find((x) => x.ds_id === DSA)
+    assert.deepEqual({ p: [a.h_pagi, a.t_pagi], s: [a.h_siang, a.t_siang] }, { p: [2, 0], s: [1, 1] })
+    assert.equal(a.hadir, 3)
+  } finally { await q(`delete from kehadiran_bo where tanggal = $1`, [T]) }
+})
+
 test('total per hari untuk tren dijumlahkan dari data per DS', async () => {
   const h = await sebagaiSuper(() => q(`select * from aktual_bo_harian($1, $2)`, [TGL, '2026-11-23']))
   const hari = h.find((x) => String(x.tanggal.toISOString?.() ?? x.tanggal).startsWith(TGL))
