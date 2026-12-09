@@ -370,8 +370,11 @@ test('ringkasan mingguan: budget rata-rata, fulfillment, rider baru dan churn de
   assert.ok(n.pesan.includes('  Pagi 4 ▲ +2 · Siang 1 = sama\n  Total 5 ▲ +2 (+66,7%)'))
   assert.ok(n.pesan.includes('  40% ▼ -60 poin (sebelumnya 100%)')) // 2 terpenuhi dari kebutuhan 5
 
-  // Bulanan: bulan lalu tidak punya jadwal untuk DS ini, jadi tidak ada pesan; periode tidak dikenal ditolak
-  assert.equal(await ringkas('bulanan'), undefined)
+  // Bulanan: pesan hanya ada bila bulan lalu punya jadwal untuk DS ini. P dan Q (dua Senin terakhir) kadang jatuh di bulan lalu (pekan pertama dan kedua
+  // tiap bulan), jadi syaratnya dihitung dari datanya, bukan diandaikan kosong. Periode tidak dikenal ditolak.
+  const adaBulanLalu = (await q(`select ('${p}'::date >= (date_trunc('month', today_wib()) - interval '1 month')::date and '${p}'::date < date_trunc('month', today_wib())::date)
+    or ('${qq}'::date >= (date_trunc('month', today_wib()) - interval '1 month')::date and '${qq}'::date < date_trunc('month', today_wib())::date) as ada`))[0].ada
+  assert.equal((await ringkas('bulanan')) !== undefined, adaBulanLalu)
   await assert.rejects(ringkas('tahunan'), /Periode tidak dikenal/)
 })
 
@@ -388,7 +391,9 @@ test('ringkasan bulanan: judul bulan, pembanding bulan sebelumnya, dan ditandai 
   assert.match(r.pesan, /^📊 \*RINGKASAN BULANAN · [A-Z]+ \d{4}\*\ndibanding [A-Za-z]+ \d{4}\n/)
   assert.ok(r.pesan.includes('  Pagi 1 · Siang 1')) // tanpa pembanding: bulan sebelumnya tidak punya data, jadi tidak ada tanda naik/turun
   assert.ok(r.pesan.includes('  50%' + String.fromCharCode(10)) && !r.pesan.includes('sebelumnya')) // pagi hadir 1 dari 1, siang 0 dari 1
-  assert.ok(r.pesan.includes('ℹ️ Data rider berhenti lengkap sejak')) // pencatatan berhenti baru dimulai setelah periode itu
+  // baris ini hanya muncul bila awal periode lebih awal dari tanggal pencatatan berhenti lengkap (kpi_valid_sejak): syaratnya dihitung, bukan diandaikan selamanya
+  const lebihAwal = (await q(`select '${awal}'::date < kpi_valid_sejak() as awal`))[0].awal
+  assert.equal(r.pesan.includes('ℹ️ Data rider berhenti lengkap sejak'), lebihAwal)
   assert.ok(r.pesan.endsWith(`tgl=${akhir}`))
 })
 
@@ -486,7 +491,9 @@ test('sumber BO (0074): pesan Fulfillment dari clock-in BO, Captain tetap bawaan
   assert.match(g[0].pesan, /\*Ringkasan:\* 3 dari \d+ \(\d+%\) · \d+ DS/)
   assert.match(g[0].pesan, /✅ \*Galaxy\*\n    2 dari 2 \(100%\)/)
   assert.match(g[0].pesan, /⚠️ \*[^*]+\*\n    0 dari [1-9]/)
-  assert.equal((await q(`select * from laporan_wa_gabung('laporan_pagi', ${tgl(n)}, 'https://orca.test', null, '120363999@g.us')`)).length, 0)
+  // hanya dua DS ini yang diperiksa: tes lain boleh meninggalkan jadwal Captain di tanggal yang sama (mis. Senin dua pekan lalu bertepatan dengan hari ke-n)
+  const dariCaptain = await q(`select * from laporan_wa_gabung('laporan_pagi', ${tgl(n)}, 'https://orca.test', null, '120363999@g.us')`)
+  assert.ok(!dariCaptain.some((x) => x.ds_namas.some((nm) => ['Galaxy', 'Alam Sutera'].includes(nm))))
   // pengingat tetap dari Captain walau sumber BO, dan sumber yang tidak dikenal ditolak
   await q(`select * from laporan_wa_gabung('ingat_pagi', ${tgl(n)}, 'https://orca.test', null, null, null, 'bo')`)
   await assert.rejects(q(`select * from laporan_wa_gabung('laporan_pagi', ${tgl(n)}, 'https://orca.test', null, null, null, 'lain')`), /Sumber tidak dikenal/)
