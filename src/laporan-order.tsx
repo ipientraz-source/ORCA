@@ -1,11 +1,11 @@
 // Laporan order harian rider: jumlah order yang dibawa + screenshot order sebagai bukti.
 // Rider (login Kode MTR, tanpa akun Supabase) memakai Edge Function laporan-order-rider. Captain, Arcon, dan Super-admin membaca langsung lewat RLS.
 import { useEffect, useRef, useState } from 'react'
-import { ImagePlus, X } from 'lucide-react'
+import { Download, ImagePlus, X } from 'lucide-react'
 import { sb, today, addDays, hari, useRows, toast, Err, Kosong, Field, Select, usePage, Pagination, type Ds, dsAktif } from './lib'
 import { InputTanggal } from './tanggal'
 import { FotoGaleri, kecilkan } from './armada-lib'
-import { RekapOrder } from './rekap-order'
+import { RekapOrder, unduhCsv } from './rekap-order'
 import { DetailOrder } from './dashboard-klien-ui'
 import { OrderPerShiftMenu } from './order-per-shift-ui'
 
@@ -206,7 +206,15 @@ function LaporanOrderIsi({ ds, dsList }: { ds: Ds | null; dsList?: Ds[] }) {
   const daftar = (ds ? [ds] : dsList ?? semua.rows).filter(dsAktif)
   const [id, setId] = useState('')
   const [sub, setSub] = useState<'harian' | 'rekap'>('harian')
+  const [awal, setAwal] = useState<AwalHarian & { n: number } | null>(null) // penelusuran dari Rekap: DS, rentang, dan kata cari yang dibawa ke Harian
   const pilih = daftar.find((d) => d.id === (id || daftar[0]?.id))
+  const lihatHarian = (p: { dsId: string; dari: string; sampai: string; q: string }) => {
+    // Harian dibatasi MAKS_RENTANG hari; rentang Rekap yang lebih panjang dipotong ke hari terakhirnya
+    const dari = Date.parse(p.sampai) - Date.parse(p.dari) > (MAKS_RENTANG - 1) * 86400000 ? addDays(p.sampai, -(MAKS_RENTANG - 1)) : p.dari
+    setId(p.dsId)
+    setAwal((a) => ({ dari, sampai: p.sampai, q: p.q, n: (a?.n ?? 0) + 1 }))
+    setSub('harian')
+  }
   if (!ds && !pilih && !daftar.length) return <Kosong teks="Belum ada DS" hint="Laporan order muncul setelah ada DS yang Anda pegang." />
   return (
     <div>
@@ -215,10 +223,10 @@ function LaporanOrderIsi({ ds, dsList }: { ds: Ds | null; dsList?: Ds[] }) {
           <button key={k} role="tab" aria-selected={sub === k} onClick={() => setSub(k)} className={`tab !px-3 ${sub === k ? 'tab-on' : 'border border-border bg-card'}`}>{label}</button>
         ))}
       </div>
-      {sub === 'rekap' ? <RekapOrder /> : (
+      {sub === 'rekap' ? <RekapOrder lihatHarian={lihatHarian} /> : (
         <>
-          {!ds && <Select className="mb-3 w-72 max-w-full" value={pilih?.id ?? ''} onChange={setId} placeholder="Pilih DS" opsi={daftar.map((d) => ({ value: d.id, label: d.nama }))} />}
-          {pilih && <LaporanOrderDs key={pilih.id} ds={pilih} />}
+          {!ds && <Select className="mb-3 w-72 max-w-full" value={pilih?.id ?? ''} onChange={(v) => { setAwal(null); setId(v) }} placeholder="Pilih DS" opsi={daftar.map((d) => ({ value: d.id, label: d.nama }))} />}
+          {pilih && <LaporanOrderDs key={`${pilih.id}|${awal?.n ?? 0}`} ds={pilih} awal={awal ?? undefined} />}
         </>
       )}
     </div>
@@ -248,11 +256,14 @@ const PRESET_HARIAN = [
   { k: 'bulan', label: 'Bulan ini', dari: () => today().slice(0, 8) + '01' },
 ] as const
 
-function LaporanOrderDs({ ds }: { ds: Ds }) {
-  const [dari, setDari] = useState(today())
-  const [sampai, setSampai] = useState(today())
-  const [preset, setPreset] = useState<string>('hari')
-  const [q, setQ] = useState('')
+type AwalHarian = { dari: string; sampai: string; q: string }
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+function LaporanOrderDs({ ds, awal }: { ds: Ds; awal?: AwalHarian }) {
+  const [dari, setDari] = useState(awal?.dari ?? today())
+  const [sampai, setSampai] = useState(awal?.sampai ?? today())
+  const [preset, setPreset] = useState<string>(awal ? 'bebas' : 'hari')
+  const [q, setQ] = useState(awal?.q ?? '')
   const [saring, setSaring] = useState<'semua' | 'belum' | 'sudah'>('semua')
   const kalender = Math.round((Date.parse(sampai) - Date.parse(dari)) / 86400000) + 1
   const salah = dari > sampai ? 'Tanggal awal harus sebelum tanggal akhir.' : kalender > MAKS_RENTANG ? `Rentang maksimal ${MAKS_RENTANG} hari. Untuk periode lebih panjang pakai menu Schedule Compliance.` : ''
@@ -292,7 +303,10 @@ function LaporanOrderDs({ ds }: { ds: Ds }) {
         <span className="badge bg-primary-soft text-primary-soft-foreground">{sudah} dari {terjadwal} hari-rider terjadwal sudah lapor</span>
         <span className="badge bg-muted text-muted-foreground">Total {totalOrder.toLocaleString('id-ID')} order</span>
         <span className="badge bg-muted text-muted-foreground">{kalender > 0 ? kalender : 0} hari</span>
-        <span className="ml-auto flex gap-2">
+        <span className="ml-auto flex flex-wrap items-center gap-2">
+          <button className="btn2 !px-3" disabled={!rows.length} title="Unduh baris yang sedang tampil (mengikuti DS, periode, pencarian, dan filter status)"
+            onClick={() => unduhCsv(`laporan-order-harian-${slug(ds.nama)}-${dari}_${sampai}.csv`, ['Tanggal', 'DS', 'Rider', 'Kode MTR', 'Shift', 'Shift jadwal', 'Status', 'Jumlah order', 'Catatan', 'Jam input (WIB)'],
+              rows.map(({ r, tanggal, shift, l }) => [tanggal, ds.nama, r.nama, r.kode_mtr ?? '', SHIFT[shift] ?? shift, jadwal.get(`${tanggal}|${r.id}`) ? SHIFT[jadwal.get(`${tanggal}|${r.id}`)!] : 'tidak terjadwal', l ? 'Sudah lapor' : 'Belum lapor', l ? l.jumlah_order : '', l?.catatan ?? '', l ? `${l.diubah.slice(0, 10)} ${jam(l.diubah)}` : '']))}><Download size={14} />Unduh CSV</button>
           {(['semua', 'belum', 'sudah'] as const).map((s) => (
             <button key={s} className={`tab !px-3 ${saring === s ? 'tab-on' : 'border border-border'}`} onClick={() => setSaring(s)}>{s === 'semua' ? 'Semua' : s === 'belum' ? 'Belum lapor' : 'Sudah lapor'}</button>
           ))}
