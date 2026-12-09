@@ -55,8 +55,8 @@ Deno.serve(async (req) => {
     const { data } = await admin.from('laporan_order').select('tanggal,shift,jumlah_order,catatan,foto,diubah').eq('rider_id', rider.id).gte('tanggal', dari).order('tanggal', { ascending: false }).order('shift')
     return muat((data ?? []) as Baris[])
   }
-  const { data: ds } = rider.ds_id ? await admin.from('ds').select('nama').eq('id', rider.ds_id).maybeSingle() : { data: null }
-  const profil = { nama: rider.nama, ds_nama: ds?.nama ?? null }
+  const { data: ds } = rider.ds_id ? await admin.from('ds').select('nama,zona').eq('id', rider.ds_id).maybeSingle() : { data: null }
+  const profil = { nama: rider.nama, ds_nama: ds?.nama ?? null, zona: ds?.zona ?? 'WIB' }
 
   if (kolom.aksi === 'ambil') {
     return json({ rider: profil, hari_ini: hariIni, laporan: await ambil(geserHari(hariIni, -HARI_MUNDUR)) })
