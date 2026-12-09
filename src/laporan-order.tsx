@@ -13,13 +13,15 @@ const MAKS_FOTO = 10 // sama dengan batas di Edge Function dan tabel
 const HARI_MUNDUR = 7
 const SHIFT: Record<string, string> = { pagi: 'Pagi', tengah: 'Middle', siang: 'Siang' }
 const URUT = ['pagi', 'tengah', 'siang']
-// Shift awal formulir rider: sebelum pukul 14.00 WIB Pagi, sesudahnya Siang. Rider bisa menggantinya.
-const shiftAwal = () => (new Date(Date.now() + 7 * 3600 * 1000).getUTCHours() < 14 ? 'pagi' : 'siang')
+// Shift awal formulir rider: sebelum pukul 14.00 jam setempat DS-nya Pagi, sesudahnya Siang. Rider bisa menggantinya.
+// zona dari ds.zona (WIB, WITA, WIT); Edge Function lama belum mengirimnya, jadi bawaannya WIB.
+const JAM_ZONA: Record<string, number> = { WIB: 7, WITA: 8, WIT: 9 }
+const shiftAwal = (zona?: string) => (new Date(Date.now() + (JAM_ZONA[zona ?? 'WIB'] ?? 7) * 3600 * 1000).getUTCHours() < 14 ? 'pagi' : 'siang')
 const jam = (s: string) => new Date(s).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' })
 
 type FotoLap = { path: string; url: string | null }
 type Lap = { tanggal: string; shift: string; jumlah_order: number; catatan: string | null; foto: FotoLap[]; diubah: string }
-type Muat = { rider: { nama: string; ds_nama: string | null }; hari_ini: string; laporan: Lap[] }
+type Muat = { rider: { nama: string; ds_nama: string | null; zona?: string }; hari_ini: string; laporan: Lap[] }
 
 // Edge Function mengembalikan pesan kesalahan berbahasa Indonesia di badan respons; ambil itu, bukan pesan teknis bawaan.
 async function panggil<T>(body: FormData | Record<string, unknown>): Promise<{ data?: T; error?: string }> {
@@ -44,6 +46,7 @@ export function LaporanOrderRider({ kode }: { kode: string }) {
   const [err, setErr] = useState('')
   const [tgl, setTgl] = useState(today())
   const [sh, setSh] = useState(shiftAwal())
+  const shiftDiatur = useRef(false)
   const [jumlah, setJumlah] = useState('')
   const [catatan, setCatatan] = useState('')
   const [tahan, setTahan] = useState<FotoLap[]>([]) // foto yang sudah tersimpan dan masih dipakai
@@ -61,6 +64,8 @@ export function LaporanOrderRider({ kode }: { kode: string }) {
     if (r.error) return setErr(r.error)
     setErr('')
     setData(r.data!)
+    // pemuatan pertama saja: pemuatan ulang setelah simpan tidak boleh menimpa shift yang sedang dipilih rider
+    if (!shiftDiatur.current) { shiftDiatur.current = true; setSh(shiftAwal(r.data!.rider.zona)) }
   }
   useEffect(() => { muat() }, [kode]) // eslint-disable-line react-hooks/exhaustive-deps
 
