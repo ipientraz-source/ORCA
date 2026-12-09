@@ -201,7 +201,7 @@ export function RekapOrder({ lihatHarian }: { lihatHarian?: (p: { dsId: string; 
                           <td className="font-mono">{r.hari_lapor ? desimal(r.total_order / r.hari_lapor) : '-'}</td>
                           {lihatHarian && (
                             <td className="text-right">
-                              <button className="btn2 !px-2.5 !py-1 text-xs" title="Buka rincian per hari rider ini di tab Harian" onClick={() => lihatHarian({ dsId: aktif.ds_id, dari, sampai, q: r.kode_mtr ?? r.nama })}><ListChecks size={13} />Lihat harian</button>
+                              <button className="btn2 whitespace-nowrap !px-2.5 !py-1 text-xs" title="Buka rincian per hari rider ini di tab Harian" onClick={() => lihatHarian({ dsId: aktif.ds_id, dari, sampai, q: r.kode_mtr ?? r.nama })}><ListChecks size={13} />Lihat harian</button>
                             </td>
                           )}
                         </tr>
