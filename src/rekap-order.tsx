@@ -1,7 +1,7 @@
 // Rekap order untuk Captain, Arcon, dan Super-admin: total per periode, perbandingan antar DS, tren harian per shift, per rider, dan unduh CSV.
 // Data dari fungsi SQL rekap_order_ds / rekap_order_rider / rekap_order_hari (hak baca mengikuti DS yang dipegang pemanggil, rentang maksimal 93 hari).
-import { useState } from 'react'
-import { Download } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Download, ListChecks } from 'lucide-react'
 import { sb, today, addDays, hari, tanggal, useRows, Err, Kosong, Select, usePage, Pagination } from './lib'
 import { InputTanggal } from './tanggal'
 
@@ -27,7 +27,7 @@ const PRESET = [
 ] as const
 
 // CSV dengan pemisah titik koma dan BOM supaya langsung terbaca benar di Excel (pengaturan regional Indonesia).
-function unduhCsv(nama: string, kepala: string[], baris: (string | number)[][]) {
+export function unduhCsv(nama: string, kepala: string[], baris: (string | number)[][]) {
   const sel = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`
   const isi = '﻿' + [kepala, ...baris].map((b) => b.map(sel).join(';')).join('\r\n')
   const url = URL.createObjectURL(new Blob([isi], { type: 'text/csv;charset=utf-8' }))
@@ -38,11 +38,16 @@ function unduhCsv(nama: string, kepala: string[], baris: (string | number)[][]) 
   URL.revokeObjectURL(url)
 }
 
-export function RekapOrder() {
+// lihatHarian: loncat ke tab Harian untuk DS dan rentang ini, dengan kolom cari terisi (penelusuran dari rekap ke rincian per hari).
+export function RekapOrder({ lihatHarian }: { lihatHarian?: (p: { dsId: string; dari: string; sampai: string; q: string }) => void } = {}) {
   const [preset, setPreset] = useState<string>('bulan')
   const [dari, setDari] = useState(PRESET[2].dari())
   const [sampai, setSampai] = useState(PRESET[2].sampai())
   const [pilih, setPilih] = useState('semua')
+  // Setelah baris DS diklik, halaman meluncur ke tabel per rider (tabel itu ada di bawah tabel perbandingan DS dan mudah terlewat).
+  const bagianRider = useRef<HTMLDivElement>(null)
+  const [gulir, setGulir] = useState(false)
+  const pilihDs = (id: string) => { setPilih(id); setGulir(id !== 'semua') }
 
   const kalender = selisih(dari, sampai) + 1
   const salah = dari > sampai ? 'Tanggal awal harus sebelum tanggal akhir.' : kalender > MAKS_HARI ? `Rentang maksimal ${MAKS_HARI} hari.` : ''
@@ -55,6 +60,13 @@ export function RekapOrder() {
   const lingkup = aktif ? [aktif] : dsr.rows
   const rr = useRows<PerRider>(() => (salah || !aktif ? kosong : sb.rpc('rekap_order_rider', { p_dari: dari, p_sampai: sampai, p_ds: aktif.ds_id })), [dari, sampai, salah, aktif?.ds_id])
   const hr = useRows<PerHari>(() => (salah || !dsr.rows.length ? kosong : sb.rpc('rekap_order_hari', { p_dari: dari, p_sampai: sampai, p_ds: aktif?.ds_id ?? null })), [dari, sampai, salah, aktif?.ds_id, dsr.rows.length])
+
+  useEffect(() => {
+    if (!gulir || !aktif) return
+    const gerak = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    bagianRider.current?.scrollIntoView({ behavior: gerak, block: 'start' })
+    setGulir(false)
+  }, [gulir, aktif?.ds_id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const total = lingkup.reduce((n, d) => n + d.total_order, 0)
   const jadwal = lingkup.reduce((n, d) => n + d.hari_rider_jadwal, 0)
@@ -87,7 +99,7 @@ export function RekapOrder() {
       <Err msg={salah || dsr.err || rr.err || hr.err} />
 
       {banyak && (
-        <Select className="w-72 max-w-full" value={aktif?.ds_id ?? 'semua'} onChange={setPilih} opsi={[{ value: 'semua', label: 'Semua DS' }, ...dsr.rows.map((d) => ({ value: d.ds_id, label: d.ds_nama }))]} />
+        <Select className="w-72 max-w-full" value={aktif?.ds_id ?? 'semua'} onChange={pilihDs} opsi={[{ value: 'semua', label: 'Semua DS' }, ...dsr.rows.map((d) => ({ value: d.ds_id, label: d.ds_nama }))]} />
       )}
 
       {!dsr.rows.length && !salah ? (
@@ -151,7 +163,7 @@ export function RekapOrder() {
                   <thead><tr><th>#</th><th>DS</th><th>Total order</th><th>Rata-rata/hari</th><th>Rider melapor</th><th>Kepatuhan</th></tr></thead>
                   <tbody>
                     {pgDs.rows.map((d, i) => (
-                      <tr key={d.ds_id} className={`cursor-pointer ${aktif?.ds_id === d.ds_id ? 'bg-primary-soft/60' : ''}`} onClick={() => setPilih(d.ds_id)}>
+                      <tr key={d.ds_id} className={`cursor-pointer ${aktif?.ds_id === d.ds_id ? 'bg-primary-soft/60' : ''}`} onClick={() => pilihDs(d.ds_id)}>
                         <td className="text-muted-foreground">{(pgDs.hal - 1) * pgDs.ukuran + i + 1}</td>
                         <td><b>{d.ds_nama}</b></td>
                         <td className="font-mono font-semibold">{angka(d.total_order)}</td>
@@ -168,7 +180,7 @@ export function RekapOrder() {
           )}
 
           {aktif ? (
-            <div>
+            <div ref={bagianRider} className="scroll-mt-4">
               <div className="mb-2 flex items-center justify-between">
                 <h3 className="text-sm font-semibold">Per rider · {aktif.ds_nama}</h3>
                 <button className="btn2" disabled={!rr.rows.length} onClick={() => unduhCsv(`rekap-order-${slug(aktif.ds_nama)}-${dari}_${sampai}.csv`, ['Rider', 'Kode MTR', 'Total order', 'Hari melapor', 'Hari terjadwal', 'Rata-rata per hari lapor'], rr.rows.map((r) => [r.nama, r.kode_mtr ?? '', r.total_order, r.hari_lapor, r.hari_jadwal, r.hari_lapor ? desimal(r.total_order / r.hari_lapor) : '-']))}><Download size={14} />Unduh CSV</button>
@@ -178,7 +190,7 @@ export function RekapOrder() {
               ) : (
                 <div className="card !p-0 overflow-x-auto">
                   <table className="tbl">
-                    <thead><tr><th>#</th><th>Rider</th><th>Total order</th><th>Hari lapor / terjadwal</th><th>Rata-rata/hari lapor</th></tr></thead>
+                    <thead><tr><th>#</th><th>Rider</th><th>Total order</th><th>Hari lapor / terjadwal</th><th>Rata-rata/hari lapor</th>{lihatHarian && <th></th>}</tr></thead>
                     <tbody>
                       {pgRider.rows.map((r, i) => (
                         <tr key={r.rider_id}>
@@ -187,6 +199,11 @@ export function RekapOrder() {
                           <td className="font-mono font-semibold">{angka(r.total_order)}</td>
                           <td className="font-mono">{r.hari_lapor} / {r.hari_jadwal}</td>
                           <td className="font-mono">{r.hari_lapor ? desimal(r.total_order / r.hari_lapor) : '-'}</td>
+                          {lihatHarian && (
+                            <td className="text-right">
+                              <button className="btn2 whitespace-nowrap !px-2.5 !py-1 text-xs" title="Buka rincian per hari rider ini di tab Harian" onClick={() => lihatHarian({ dsId: aktif.ds_id, dari, sampai, q: r.kode_mtr ?? r.nama })}><ListChecks size={13} />Lihat harian</button>
+                            </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>
