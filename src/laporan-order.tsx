@@ -91,7 +91,7 @@ export function LaporanOrderRider({ kode }: { kode: string }) {
         const url = URL.createObjectURL(blob)
         pratinjau.current.push(url)
         tambah.push({ blob, url })
-      } catch { toast('Foto tidak bisa diproses. Coba foto lain.') }
+      } catch { toast(/hei[cf]/i.test(`${f.type} ${f.name}`) ? 'Format foto (HEIC) tidak didukung. Ambil screenshot layar atau ubah ke JPEG, lalu coba lagi.' : 'Foto tidak bisa diproses. Coba foto lain.') }
     }
     if (tambah.length) setBaru((b) => [...b, ...tambah])
     setKecil(false)
