@@ -113,16 +113,50 @@ export function InputRupiah({ nilai, ubah, disabled }: { nilai: string; ubah: (v
   )
 }
 
-// Foto dikecilkan dulu di browser (sisi terpanjang 1280 px, JPEG): 4–6 MB dari kamera jadi sekitar 200 KB
+// Foto dikecilkan dulu di browser (sisi terpanjang 1280 px, JPEG): 4–6 MB dari kamera jadi sekitar 200 KB.
+// Berlapis supaya foto dari HP apa pun tetap bisa dikirim:
+//   1. didekode lewat createImageBitmap, lalu lewat <img> (iOS lama dan sebagian WebView tidak punya createImageBitmap);
+//   2. bila kanvas gagal menghasilkan berkas (memori HP kecil), diulang dengan sisi 800 px;
+//   3. bila gambar tetap tidak bisa didekode (mis. HEIC di Chrome), berkas asli dikirim apa adanya asal JPEG/PNG/WebP dan muat di batas bucket.
+const SISI_KECIL = [1280, 800]
+const TIPE_ASLI = ['image/jpeg', 'image/png', 'image/webp']
+const MAKS_ASLI = 2 * 1024 * 1024 // sama dengan batas bucket order-ss dan armada
+
+async function bukaGambar(file: File): Promise<{ g: CanvasImageSource; w: number; h: number; tutup: () => void }> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const b = await createImageBitmap(file)
+      return { g: b, w: b.width, h: b.height, tutup: () => b.close() }
+    } catch { /* coba lewat <img> */ }
+  }
+  const url = URL.createObjectURL(file)
+  const img = new Image()
+  img.src = url
+  try { await img.decode() } catch (e) { URL.revokeObjectURL(url); throw e }
+  return { g: img, w: img.naturalWidth, h: img.naturalHeight, tutup: () => URL.revokeObjectURL(url) }
+}
+
 export async function kecilkan(file: File): Promise<Blob> {
-  const bmp = await createImageBitmap(file)
-  const skala = Math.min(1, 1280 / Math.max(bmp.width, bmp.height))
-  const c = document.createElement('canvas')
-  c.width = Math.round(bmp.width * skala)
-  c.height = Math.round(bmp.height * skala)
-  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height)
-  bmp.close()
-  return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('Foto gagal diproses'))), 'image/jpeg', 0.8))
+  try {
+    const { g, w, h, tutup } = await bukaGambar(file)
+    try {
+      for (const sisi of SISI_KECIL) {
+        const skala = Math.min(1, sisi / Math.max(w, h, 1))
+        const c = document.createElement('canvas')
+        c.width = Math.max(1, Math.round(w * skala))
+        c.height = Math.max(1, Math.round(h * skala))
+        const ctx = c.getContext('2d')
+        if (!ctx) continue
+        ctx.drawImage(g, 0, 0, c.width, c.height)
+        const blob = await new Promise<Blob | null>((res) => c.toBlob(res, 'image/jpeg', 0.8))
+        if (blob) return blob
+      }
+      throw new Error('Foto gagal diproses')
+    } finally { tutup() }
+  } catch (e) {
+    if (TIPE_ASLI.includes(file.type) && file.size > 0 && file.size <= MAKS_ASLI) return file
+    throw e
+  }
 }
 
 const pesanFoto = (m: string) => (/bucket not found|not found/i.test(m) ? 'Penyimpanan foto belum aktif. Jalankan migrasi SQL terbaru di Supabase.' : /size|too large|payload/i.test(m) ? 'Ukuran foto terlalu besar.' : `Foto gagal diunggah: ${m}`)
