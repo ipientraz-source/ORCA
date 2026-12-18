@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertCircle, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Droplets, Inbox, Layers, Moon, Search, SprayCan, Sun, X, type LucideIcon } from 'lucide-react'
 
@@ -482,7 +482,10 @@ export function Select(props: SelectProps) {
   const kotak = useRef<HTMLDivElement>(null)
   const kolomCari = useRef<HTMLInputElement>(null)
   const bisaCari = cari ?? opsi.length > 7
-  const tampil = opsi.filter((o) => !q || o.label.toLowerCase().includes(q.toLowerCase()))
+  const cocok = opsi.filter((o) => !q || o.label.toLowerCase().includes(q.toLowerCase()))
+  // Multi-pilih: yang sudah dipilih naik ke atas supaya gampang diganti atau dibatalkan (urutan asli dipertahankan di tiap kelompok).
+  const nTerpilih = multi ? cocok.filter((o) => vals.includes(o.value)).length : 0
+  const tampil = multi ? [...cocok.filter((o) => vals.includes(o.value)), ...cocok.filter((o) => !vals.includes(o.value))] : cocok
   const label = multi
     ? vals.length === 0 ? placeholder : vals.length === 1 ? opsi.find((o) => o.value === vals[0])?.label ?? placeholder : `${vals.length} dipilih`
     : opsi.find((o) => o.value === props.value)?.label ?? placeholder
@@ -503,7 +506,7 @@ export function Select(props: SelectProps) {
   const bukaDaftar = () => {
     setPos(hitungPos(tombol.current!.getBoundingClientRect()))
     setQ('')
-    setAktif(Math.max(0, opsi.findIndex((o) => o.value === vals[0])))
+    setAktif(multi ? 0 : Math.max(0, opsi.findIndex((o) => o.value === vals[0])))
     setBuka(true)
   }
   const tutup = () => {
@@ -597,14 +600,16 @@ export function Select(props: SelectProps) {
             )}
             <ul role="listbox" className="overflow-y-auto p-1">
               {tampil.map((o, i) => (
+                <Fragment key={o.value}>
+                {i === 0 && nTerpilih > 0 && <li role="presentation" className="px-3 pb-1 pt-1.5 text-[10px] font-semibold uppercase tracking-wider text-primary">Dipilih</li>}
+                {i === nTerpilih && nTerpilih > 0 && <li role="presentation" className="mt-1 border-t border-border px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Belum dipilih</li>}
                 <li
-                  key={o.value}
                   role="option"
                   aria-selected={vals.includes(o.value)}
                   data-aktif={i === aktif}
                   onMouseEnter={() => setAktif(i)}
                   onClick={() => pilih(o.value)}
-                  className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm ${i === aktif ? 'bg-primary-soft text-primary-soft-foreground' : ''} ${vals.includes(o.value) ? 'font-semibold' : ''}`}
+                  className={`flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm ${i === aktif ? 'bg-primary-soft text-primary-soft-foreground' : multi && vals.includes(o.value) ? 'bg-primary-soft/50' : ''} ${vals.includes(o.value) ? 'font-semibold' : ''}`}
                 >
                   {multi && (
                     <span className={`grid h-4 w-4 shrink-0 place-items-center rounded border ${vals.includes(o.value) ? 'border-primary bg-primary text-primary-foreground' : 'border-border'}`}>
@@ -614,6 +619,7 @@ export function Select(props: SelectProps) {
                   <span className="flex-1 break-words">{o.label}</span>
                   {!multi && vals.includes(o.value) && <Check size={14} className="shrink-0 text-primary" />}
                 </li>
+                </Fragment>
               ))}
               {!tampil.length && <li className="px-3 py-4 text-center text-sm text-muted-foreground">Tidak ada yang cocok</li>}
             </ul>
