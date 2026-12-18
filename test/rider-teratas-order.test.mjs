@@ -81,3 +81,15 @@ test('rentang lebih dari 92 hari dan rentang terbalik kosong; laporan di luar re
   // hanya 3 hari terakhir: Rider A (3 hari x 10) tidak memenuhi batas bawaan 5 hari
   assert.deepEqual(await as(S, () => q('select nama from rekap_order_rider_teratas(today_wib() - 2, today_wib())')), [])
 })
+
+test('Captain yang melapor order ikut peringkat (0101); Arcon dan Super-admin tidak punya laporan jadi tidak muncul', async () => {
+  // Captain Gowa: 5 hari x 12 = rata 12, di atas Rider A (10)
+  await db.exec(`insert into laporan_order (tanggal, shift, rider_id, ds_id, jumlah_order) values ${lapor(R_CW, GOWA, 5, 12)}`)
+  try {
+    assert.deepEqual((await teratas(S)).map((r) => [r.nama, r.rata]), [['Captain Gowa', 12], ['Rider A', 10], ['Rider W', 9], ['Rider B', 7]])
+    assert.deepEqual((await teratas(CW)).map((r) => r.nama), ['Captain Gowa', 'Rider W']) // hak baca tetap per DS
+    assert.deepEqual((await teratas(CG)).map((r) => r.nama), ['Rider A', 'Rider B']) // Captain Galaxy tidak melihat DS Gowa
+  } finally {
+    await db.exec(`delete from laporan_order where rider_id = '${R_CW}'`)
+  }
+})

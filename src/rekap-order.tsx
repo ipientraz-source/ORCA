@@ -43,11 +43,11 @@ export function RekapOrder({ lihatHarian }: { lihatHarian?: (p: { dsId: string; 
   const [preset, setPreset] = useState<string>('bulan')
   const [dari, setDari] = useState(PRESET[2].dari())
   const [sampai, setSampai] = useState(PRESET[2].sampai())
-  const [pilih, setPilih] = useState('semua')
+  const [pilih, setPilih] = useState<string[]>([]) // kosong = semua DS yang boleh dilihat
   // Setelah baris DS diklik, halaman meluncur ke tabel per rider (tabel itu ada di bawah tabel perbandingan DS dan mudah terlewat).
   const bagianRider = useRef<HTMLDivElement>(null)
   const [gulir, setGulir] = useState(false)
-  const pilihDs = (id: string) => { setPilih(id); setGulir(id !== 'semua') }
+  const pilihDs = (id: string) => { setPilih([id]); setGulir(true) }
 
   const kalender = selisih(dari, sampai) + 1
   const salah = dari > sampai ? 'Tanggal awal harus sebelum tanggal akhir.' : kalender > MAKS_HARI ? `Rentang maksimal ${MAKS_HARI} hari.` : ''
@@ -55,26 +55,48 @@ export function RekapOrder({ lihatHarian }: { lihatHarian?: (p: { dsId: string; 
 
   const dsr = useRows<PerDs>(() => (salah ? kosong : sb.rpc('rekap_order_ds', { p_dari: dari, p_sampai: sampai })), [dari, sampai, salah])
   const banyak = dsr.rows.length > 1
-  // Pemilik satu DS (Captain) langsung melihat DS-nya; yang memegang banyak DS memilih, awalnya gabungan semua.
-  const aktif = banyak ? dsr.rows.find((d) => d.ds_id === pilih) : dsr.rows[0]
-  const lingkup = aktif ? [aktif] : dsr.rows
-  const rr = useRows<PerRider>(() => (salah || !aktif ? kosong : sb.rpc('rekap_order_rider', { p_dari: dari, p_sampai: sampai, p_ds: aktif.ds_id })), [dari, sampai, salah, aktif?.ds_id])
-  const hr = useRows<PerHari>(() => (salah || !dsr.rows.length ? kosong : sb.rpc('rekap_order_hari', { p_dari: dari, p_sampai: sampai, p_ds: aktif?.ds_id ?? null })), [dari, sampai, salah, aktif?.ds_id, dsr.rows.length])
+  // Pemilik satu DS (Captain) langsung melihat DS-nya; yang memegang banyak DS memilih satu atau lebih, awalnya gabungan semua.
+  const dipilih = banyak ? dsr.rows.filter((d) => pilih.includes(d.ds_id)) : dsr.rows
+  const lingkup = dipilih.length ? dipilih : dsr.rows
+  const ids = dipilih.map((d) => d.ds_id)
+  const kunci = ids.join(',')
+  const namaLingkup = dipilih.length === 0 ? (banyak ? 'semua DS' : '') : dipilih.length <= 2 ? dipilih.map((d) => d.ds_nama).join(', ') : `${dipilih.length} DS`
+  // Fungsi rekap menerima satu DS per panggilan: untuk beberapa DS dipanggil satu per satu lalu digabung di sini.
+  const rr = useRows<PerRider & { ds_id: string; ds_nama: string }>(() => (salah || !dipilih.length ? kosong : Promise.all(dipilih.map((d) =>
+    Promise.resolve(sb.rpc('rekap_order_rider', { p_dari: dari, p_sampai: sampai, p_ds: d.ds_id })).then((r) => ({ d, data: (r.data ?? []) as PerRider[], error: r.error }))
+  )).then((hs) => ({
+    data: hs.flatMap((h) => h.data.map((x) => ({ ...x, ds_id: h.d.ds_id, ds_nama: h.d.ds_nama }))).sort((a, b) => b.total_order - a.total_order || a.nama.localeCompare(b.nama)),
+    error: hs.find((h) => h.error)?.error ?? null,
+  }))), [dari, sampai, salah, kunci, dsr.rows.length])
+  const hr = useRows<PerHari>(() => {
+    if (salah || !dsr.rows.length) return kosong
+    const panggil = (p_ds: string | null) => sb.rpc('rekap_order_hari', { p_dari: dari, p_sampai: sampai, p_ds })
+    if (ids.length <= 1) return panggil(ids[0] ?? null)
+    return Promise.all(ids.map((id) => Promise.resolve(panggil(id)))).then((hs) => {
+      const gabung = new Map<string, PerHari>()
+      for (const x of hs.flatMap((h) => (h.data ?? []) as PerHari[])) {
+        const k = `${x.tanggal}|${x.shift}`
+        const ada = gabung.get(k)
+        gabung.set(k, ada ? { ...ada, total_order: ada.total_order + x.total_order, pelapor: ada.pelapor + x.pelapor } : x)
+      }
+      return { data: [...gabung.values()], error: hs.find((h) => h.error)?.error ?? null }
+    })
+  }, [dari, sampai, salah, kunci, dsr.rows.length])
 
   useEffect(() => {
-    if (!gulir || !aktif) return
+    if (!gulir || !dipilih.length) return
     const gerak = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
     bagianRider.current?.scrollIntoView({ behavior: gerak, block: 'start' })
     setGulir(false)
-  }, [gulir, aktif?.ds_id]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [gulir, kunci]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const total = lingkup.reduce((n, d) => n + d.total_order, 0)
   const jadwal = lingkup.reduce((n, d) => n + d.hari_rider_jadwal, 0)
   const lapor = lingkup.reduce((n, d) => n + d.hari_rider_lapor, 0)
   const pelapor = lingkup.reduce((n, d) => n + d.rider_lapor, 0)
 
-  const pgDs = usePage(dsr.rows, [dari, sampai])
-  const pgRider = usePage(rr.rows, [dari, sampai, aktif?.ds_id])
+  const pgDs = usePage(lingkup, [dari, sampai, kunci])
+  const pgRider = usePage(rr.rows, [dari, sampai, kunci])
 
   // Tren: satu batang per tanggal (termasuk hari tanpa laporan), ditumpuk per shift
   const hariList = salah ? [] : Array.from({ length: kalender }, (_, i) => addDays(dari, i))
@@ -99,7 +121,7 @@ export function RekapOrder({ lihatHarian }: { lihatHarian?: (p: { dsId: string; 
       <Err msg={salah || dsr.err || rr.err || hr.err} />
 
       {banyak && (
-        <Select className="w-72 max-w-full" value={aktif?.ds_id ?? 'semua'} onChange={pilihDs} opsi={[{ value: 'semua', label: 'Semua DS' }, ...dsr.rows.map((d) => ({ value: d.ds_id, label: d.ds_nama }))]} />
+        <Select className="w-72 max-w-full" multi cari value={ids} onChange={setPilih} placeholder="Semua DS" opsi={dsr.rows.map((d) => ({ value: d.ds_id, label: d.ds_nama }))} />
       )}
 
       {!dsr.rows.length && !salah ? (
@@ -119,7 +141,7 @@ export function RekapOrder({ lihatHarian }: { lihatHarian?: (p: { dsId: string; 
               </div>
             ))}
           </div>
-          <p className="-mt-2 text-xs text-muted-foreground">{periode} ({kalender} hari){aktif ? ` · ${aktif.ds_nama}` : banyak ? ' · semua DS' : ''}. Kepatuhan = hari rider terjadwal yang sudah ada laporannya.</p>
+          <p className="-mt-2 text-xs text-muted-foreground">{periode} ({kalender} hari){namaLingkup ? ` · ${namaLingkup}` : ''}. Kepatuhan = hari rider terjadwal yang sudah ada laporannya.</p>
 
           <div className="card !mb-0">
             <div className="mb-2 flex flex-wrap items-center gap-3 text-xs">
@@ -156,14 +178,14 @@ export function RekapOrder({ lihatHarian }: { lihatHarian?: (p: { dsId: string; 
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <h3 className="text-sm font-semibold">Perbandingan antar DS</h3>
-                <button className="btn2" onClick={() => unduhCsv(`rekap-order-ds-${dari}_${sampai}.csv`, ['DS', 'Total order', 'Rata-rata per hari', 'Rider melapor', 'Hari rider terjadwal', 'Hari rider melapor', 'Kepatuhan'], dsr.rows.map((d) => [d.ds_nama, d.total_order, desimal(d.total_order / kalender), d.rider_lapor, d.hari_rider_jadwal, d.hari_rider_lapor, persen(d.hari_rider_lapor, d.hari_rider_jadwal)]))}><Download size={14} />Unduh CSV</button>
+                <button className="btn2" onClick={() => unduhCsv(`rekap-order-ds-${dari}_${sampai}.csv`, ['DS', 'Total order', 'Rata-rata per hari', 'Rider melapor', 'Hari rider terjadwal', 'Hari rider melapor', 'Kepatuhan'], lingkup.map((d) => [d.ds_nama, d.total_order, desimal(d.total_order / kalender), d.rider_lapor, d.hari_rider_jadwal, d.hari_rider_lapor, persen(d.hari_rider_lapor, d.hari_rider_jadwal)]))}><Download size={14} />Unduh CSV</button>
               </div>
               <div className="card !p-0 overflow-x-auto">
                 <table className="tbl">
                   <thead><tr><th>#</th><th>DS</th><th>Total order</th><th>Rata-rata/hari</th><th>Rider melapor</th><th>Kepatuhan</th></tr></thead>
                   <tbody>
                     {pgDs.rows.map((d, i) => (
-                      <tr key={d.ds_id} className={`cursor-pointer ${aktif?.ds_id === d.ds_id ? 'bg-primary-soft/60' : ''}`} onClick={() => pilihDs(d.ds_id)}>
+                      <tr key={d.ds_id} className={`cursor-pointer ${ids.includes(d.ds_id) ? 'bg-primary-soft/60' : ''}`} onClick={() => pilihDs(d.ds_id)}>
                         <td className="text-muted-foreground">{(pgDs.hal - 1) * pgDs.ukuran + i + 1}</td>
                         <td><b>{d.ds_nama}</b></td>
                         <td className="font-mono font-semibold">{angka(d.total_order)}</td>
@@ -179,29 +201,30 @@ export function RekapOrder({ lihatHarian }: { lihatHarian?: (p: { dsId: string; 
             </div>
           )}
 
-          {aktif ? (
+          {dipilih.length ? (
             <div ref={bagianRider} className="scroll-mt-4">
               <div className="mb-2 flex items-center justify-between">
-                <h3 className="text-sm font-semibold">Per rider · {aktif.ds_nama}</h3>
-                <button className="btn2" disabled={!rr.rows.length} onClick={() => unduhCsv(`rekap-order-${slug(aktif.ds_nama)}-${dari}_${sampai}.csv`, ['Rider', 'Kode MTR', 'Total order', 'Hari melapor', 'Hari terjadwal', 'Rata-rata per hari lapor'], rr.rows.map((r) => [r.nama, r.kode_mtr ?? '', r.total_order, r.hari_lapor, r.hari_jadwal, r.hari_lapor ? desimal(r.total_order / r.hari_lapor) : '-']))}><Download size={14} />Unduh CSV</button>
+                <h3 className="text-sm font-semibold">Per rider · {namaLingkup}</h3>
+                <button className="btn2" disabled={!rr.rows.length} onClick={() => unduhCsv(`rekap-order-${slug(namaLingkup)}-${dari}_${sampai}.csv`, ['DS', 'Rider', 'Kode MTR', 'Total order', 'Hari melapor', 'Hari terjadwal', 'Rata-rata per hari lapor'], rr.rows.map((r) => [r.ds_nama, r.nama, r.kode_mtr ?? '', r.total_order, r.hari_lapor, r.hari_jadwal, r.hari_lapor ? desimal(r.total_order / r.hari_lapor) : '-']))}><Download size={14} />Unduh CSV</button>
               </div>
               {!rr.rows.length ? (
                 <div className="card"><Kosong teks="Belum ada rider atau laporan di periode ini" /></div>
               ) : (
                 <div className="card !p-0 overflow-x-auto">
                   <table className="tbl">
-                    <thead><tr><th>#</th><th>Rider</th><th>Total order</th><th>Hari lapor / terjadwal</th><th>Rata-rata/hari lapor</th>{lihatHarian && <th></th>}</tr></thead>
+                    <thead><tr><th>#</th><th>Rider</th>{dipilih.length > 1 && <th>DS</th>}<th>Total order</th><th>Hari lapor / terjadwal</th><th>Rata-rata/hari lapor</th>{lihatHarian && <th></th>}</tr></thead>
                     <tbody>
                       {pgRider.rows.map((r, i) => (
                         <tr key={r.rider_id}>
                           <td className="text-muted-foreground">{(pgRider.hal - 1) * pgRider.ukuran + i + 1}</td>
                           <td><b>{r.nama}</b> <span className="text-xs text-muted-foreground">{r.kode_mtr}</span></td>
+                          {dipilih.length > 1 && <td className="text-xs">{r.ds_nama}</td>}
                           <td className="font-mono font-semibold">{angka(r.total_order)}</td>
                           <td className="font-mono">{r.hari_lapor} / {r.hari_jadwal}</td>
                           <td className="font-mono">{r.hari_lapor ? desimal(r.total_order / r.hari_lapor) : '-'}</td>
                           {lihatHarian && (
                             <td className="text-right">
-                              <button className="btn2 whitespace-nowrap !px-2.5 !py-1 text-xs" title="Buka rincian per hari rider ini di tab Harian" onClick={() => lihatHarian({ dsId: aktif.ds_id, dari, sampai, q: r.kode_mtr ?? r.nama })}><ListChecks size={13} />Lihat harian</button>
+                              <button className="btn2 whitespace-nowrap !px-2.5 !py-1 text-xs" title="Buka rincian per hari rider ini di tab Harian" onClick={() => lihatHarian({ dsId: r.ds_id, dari, sampai, q: r.kode_mtr ?? r.nama })}><ListChecks size={13} />Lihat harian</button>
                             </td>
                           )}
                         </tr>
@@ -213,7 +236,7 @@ export function RekapOrder({ lihatHarian }: { lihatHarian?: (p: { dsId: string; 
               <div className="mt-3"><Pagination {...pgRider} /></div>
             </div>
           ) : (
-            banyak && <p className="text-xs text-muted-foreground">Pilih satu DS (di atas atau klik barisnya di tabel) untuk melihat rincian per rider.</p>
+            banyak && <p className="text-xs text-muted-foreground">Pilih satu atau beberapa DS (di atas atau klik barisnya di tabel) untuk melihat rincian per rider.</p>
           )}
         </>
       )}
