@@ -82,6 +82,26 @@ test('rekap per rider: urut total terbesar, rider tanpa laporan tetap tampil, DS
   assert.deepEqual(await rd(RG, GALAXY), [])
 })
 
+test('rekap per rider menyertakan Captain yang melapor atau terjadwal (0101); Captain yang tidak melapor dan tidak terjadwal tidak jadi baris kosong', async () => {
+  const rd = (email, ds) => as(email, async () => num(await q(`select nama, total_order, hari_lapor, hari_jadwal from rekap_order_rider(today_wib() - 6, today_wib(), '${ds}')`)))
+  // sebelum ada data Captain: daftar Galaxy tetap dua rider, Captain Galaxy tidak ikut sebagai baris kosong
+  assert.deepEqual((await rd(CG, GALAXY)).map((r) => r.nama), ['Rider Galaxy', 'Rider Galaxy Dua'])
+  await db.exec(`
+    insert into laporan_order (tanggal, shift, rider_id, ds_id, jumlah_order) values (today_wib(), 'pagi', '${R_CG}', '${GALAXY}', 9);
+    insert into jadwal (tanggal, rider_id, shift, ds_id) values (today_wib(), '${R_CW}', 'siang', '${GOWA}')`)
+  try {
+    assert.deepEqual(await rd(CG, GALAXY), [
+      { nama: 'Rider Galaxy', total_order: 25, hari_lapor: 2, hari_jadwal: 4 },
+      { nama: 'Captain Galaxy', total_order: 9, hari_lapor: 1, hari_jadwal: 0 }, // melapor tanpa jadwal
+      { nama: 'Rider Galaxy Dua', total_order: 0, hari_lapor: 0, hari_jadwal: 1 },
+    ])
+    assert.deepEqual((await rd(S, GOWA)).map((r) => [r.nama, r.total_order, r.hari_jadwal]), [['Rider Gowa', 7, 1], ['Captain Gowa', 0, 1]]) // terjadwal tanpa laporan tetap tampil
+    assert.deepEqual(await rd(CW, GALAXY), []) // hak baca tetap per DS
+  } finally {
+    await db.exec(`delete from laporan_order where rider_id = '${R_CG}'; delete from jadwal where rider_id = '${R_CW}'`)
+  }
+})
+
 test('rekap harian per shift: filter DS, dan tanpa filter hanya DS yang boleh dilihat', async () => {
   const hr = (email, ds = null) => as(email, async () => num(await q(`select tanggal::text as tanggal, shift, total_order, pelapor from rekap_order_hari(today_wib() - 6, today_wib(), $1)`, [ds])))
   const hariIni = (await q('select today_wib()::text as t'))[0].t

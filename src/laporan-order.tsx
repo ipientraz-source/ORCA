@@ -209,18 +209,18 @@ export function LaporanOrderMenu({ ds, dsList }: { ds: Ds | null; dsList?: Ds[] 
 function LaporanOrderIsi({ ds, dsList }: { ds: Ds | null; dsList?: Ds[] }) {
   const semua = useRows<Ds>(() => (ds || dsList ? Promise.resolve({ data: [], error: null }) : sb.from('ds').select('*').order('nama')), [ds?.id, dsList?.length])
   const daftar = (ds ? [ds] : dsList ?? semua.rows).filter(dsAktif)
-  const [id, setId] = useState('')
+  const [ids, setIds] = useState<string[] | null>(null) // null = belum memilih: DS pertama
   const [sub, setSub] = useState<'harian' | 'rekap'>('harian')
   const [awal, setAwal] = useState<AwalHarian & { n: number } | null>(null) // penelusuran dari Rekap: DS, rentang, dan kata cari yang dibawa ke Harian
-  const pilih = daftar.find((d) => d.id === (id || daftar[0]?.id))
+  const dipilih = ids === null ? daftar.slice(0, 1) : daftar.filter((d) => ids.includes(d.id))
   const lihatHarian = (p: { dsId: string; dari: string; sampai: string; q: string }) => {
     // Harian dibatasi MAKS_RENTANG hari; rentang Rekap yang lebih panjang dipotong ke hari terakhirnya
     const dari = Date.parse(p.sampai) - Date.parse(p.dari) > (MAKS_RENTANG - 1) * 86400000 ? addDays(p.sampai, -(MAKS_RENTANG - 1)) : p.dari
-    setId(p.dsId)
+    setIds([p.dsId])
     setAwal((a) => ({ dari, sampai: p.sampai, q: p.q, n: (a?.n ?? 0) + 1 }))
     setSub('harian')
   }
-  if (!ds && !pilih && !daftar.length) return <Kosong teks="Belum ada DS" hint="Laporan order muncul setelah ada DS yang Anda pegang." />
+  if (!ds && !daftar.length) return <Kosong teks="Belum ada DS" hint="Laporan order muncul setelah ada DS yang Anda pegang." />
   return (
     <div>
       <div role="tablist" aria-label="Tampilan laporan order" className="mb-3 flex gap-2">
@@ -230,8 +230,8 @@ function LaporanOrderIsi({ ds, dsList }: { ds: Ds | null; dsList?: Ds[] }) {
       </div>
       {sub === 'rekap' ? <RekapOrder lihatHarian={lihatHarian} /> : (
         <>
-          {!ds && <Select className="mb-3 w-72 max-w-full" value={pilih?.id ?? ''} onChange={(v) => { setAwal(null); setId(v) }} placeholder="Pilih DS" opsi={daftar.map((d) => ({ value: d.id, label: d.nama }))} />}
-          {pilih && <LaporanOrderDs key={`${pilih.id}|${awal?.n ?? 0}`} ds={pilih} awal={awal ?? undefined} />}
+          {!ds && <Select className="mb-3 w-72 max-w-full" multi cari value={dipilih.map((d) => d.id)} onChange={setIds} placeholder="Pilih DS" opsi={daftar.map((d) => ({ value: d.id, label: d.nama }))} />}
+          {dipilih.length ? <LaporanOrderDs key={awal?.n ?? 0} dsl={dipilih} awal={awal ?? undefined} /> : <div className="card"><Kosong teks="Pilih minimal satu DS" /></div>}
         </>
       )}
     </div>
@@ -252,7 +252,7 @@ export async function ambilSemua<T>(buat: (dari: number, sampai: number) => Prom
 }
 
 type Lihat = { rider_id: string; tanggal: string; shift: string; jumlah_order: number; catatan: string | null; foto: string[]; diubah: string }
-type RiderDs = { id: string; nama: string; kode_mtr: string | null }
+type RiderDs = { id: string; nama: string; kode_mtr: string | null; ds_id: string }
 type BarisLap = { key: string; r: RiderDs; tanggal: string; shift: string; l?: Lihat }
 const MAKS_RENTANG = 31
 const PRESET_HARIAN = [
@@ -264,7 +264,14 @@ const PRESET_HARIAN = [
 type AwalHarian = { dari: string; sampai: string; q: string }
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
-function LaporanOrderDs({ ds, awal }: { ds: Ds; awal?: AwalHarian }) {
+const MAKS_BARIS = 10000 // batas ambilSemua (10 halaman x 1000)
+
+// dsl: satu atau beberapa DS terpilih; semua kueri memakai `in (...)` pada DS itu.
+function LaporanOrderDs({ dsl, awal }: { dsl: Ds[]; awal?: AwalHarian }) {
+  const ids = dsl.map((d) => d.id)
+  const kunci = ids.join(',')
+  const banyakDs = dsl.length > 1
+  const namaDs = new Map(dsl.map((d) => [d.id, d.nama]))
   const [dari, setDari] = useState(awal?.dari ?? today())
   const [sampai, setSampai] = useState(awal?.sampai ?? today())
   const [preset, setPreset] = useState<string>(awal ? 'bebas' : 'hari')
@@ -273,9 +280,11 @@ function LaporanOrderDs({ ds, awal }: { ds: Ds; awal?: AwalHarian }) {
   const kalender = Math.round((Date.parse(sampai) - Date.parse(dari)) / 86400000) + 1
   const salah = dari > sampai ? 'Tanggal awal harus sebelum tanggal akhir.' : kalender > MAKS_RENTANG ? `Rentang maksimal ${MAKS_RENTANG} hari. Untuk periode lebih panjang pakai menu Schedule Compliance.` : ''
   const kosong = Promise.resolve({ data: [], error: null })
-  const riders = useRows<RiderDs>(() => sb.from('riders').select('id,nama,kode_mtr').eq('ds_id', ds.id).eq('status', 'aktif').eq('peran', 'rider').order('nama'), [ds.id])
-  const jd = useRows<{ rider_id: string; tanggal: string; shift: string }>(() => (salah ? kosong : ambilSemua((a, b) => sb.from('jadwal').select('rider_id,tanggal,shift').eq('ds_id', ds.id).neq('shift', 'off').gte('tanggal', dari).lte('tanggal', sampai).order('tanggal').order('rider_id').range(a, b))), [ds.id, dari, sampai, salah])
-  const lap = useRows<Lihat>(() => (salah ? kosong : ambilSemua((a, b) => sb.from('laporan_order').select('rider_id,tanggal,shift,jumlah_order,catatan,foto,diubah').eq('ds_id', ds.id).gte('tanggal', dari).lte('tanggal', sampai).order('tanggal').order('rider_id').order('shift').range(a, b))), [ds.id, dari, sampai, salah])
+  const riders = useRows<RiderDs>(() => ambilSemua((a, b) => sb.from('riders').select('id,nama,kode_mtr,ds_id').in('ds_id', ids).eq('status', 'aktif').in('peran', ['rider', 'captain']).order('nama').order('id').range(a, b)), [kunci])
+  const jd = useRows<{ rider_id: string; tanggal: string; shift: string }>(() => (salah ? kosong : ambilSemua((a, b) => sb.from('jadwal').select('rider_id,tanggal,shift').in('ds_id', ids).neq('shift', 'off').gte('tanggal', dari).lte('tanggal', sampai).order('tanggal').order('rider_id').range(a, b))), [kunci, dari, sampai, salah])
+  const lap = useRows<Lihat>(() => (salah ? kosong : ambilSemua((a, b) => sb.from('laporan_order').select('rider_id,tanggal,shift,jumlah_order,catatan,foto,diubah').in('ds_id', ids).gte('tanggal', dari).lte('tanggal', sampai).order('tanggal').order('rider_id').order('shift').range(a, b))), [kunci, dari, sampai, salah])
+  // ambilSemua berhenti di 10 halaman: kalau penuh, angkanya terpotong dan harus dikatakan.
+  const penuh = lap.rows.length >= MAKS_BARIS || jd.rows.length >= MAKS_BARIS || riders.rows.length >= MAKS_BARIS
 
   const rider = new Map(riders.rows.map((r) => [r.id, r]))
   const jadwal = new Map(jd.rows.map((j) => [`${j.tanggal}|${j.rider_id}`, j.shift])) // hari-rider terjadwal -> shift jadwalnya
@@ -289,7 +298,7 @@ function LaporanOrderDs({ ds, awal }: { ds: Ds; awal?: AwalHarian }) {
   const sudah = [...jadwal.keys()].filter((k) => sudahLapor.has(k)).length
   const totalOrder = lap.rows.reduce((n, l) => n + l.jumlah_order, 0)
   const rows = baris.filter(({ r, l }) => (r.nama + (r.kode_mtr ?? '')).toLowerCase().includes(q.toLowerCase()) && (saring === 'semua' || (saring === 'sudah') === !!l))
-  const pg = usePage(rows, [q, saring, dari, sampai, ds.id])
+  const pg = usePage(rows, [q, saring, dari, sampai, kunci])
   const atur = (k: string, a: string, b: string) => { setPreset(k); setDari(a); setSampai(b) }
 
   return (
@@ -303,15 +312,15 @@ function LaporanOrderDs({ ds, awal }: { ds: Ds; awal?: AwalHarian }) {
         <InputTanggal className="inp" value={sampai} min={dari} max={today()} onChange={(e) => { if (e.target.value) { setPreset('bebas'); setSampai(e.target.value) } }} />
         <input className="inp ml-auto" placeholder="cari rider / Kode MTR" value={q} onChange={(e) => setQ(e.target.value)} />
       </div>
-      <Err msg={salah || riders.err || jd.err || lap.err} />
+      <Err msg={salah || riders.err || jd.err || lap.err || (penuh ? 'Data terlalu banyak (batas 10.000 baris), angka bisa terpotong. Pilih lebih sedikit DS atau persingkat periode.' : '')} />
       <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
         <span className="badge bg-primary-soft text-primary-soft-foreground">{sudah} dari {terjadwal} hari-rider terjadwal sudah lapor</span>
         <span className="badge bg-muted text-muted-foreground">Total {totalOrder.toLocaleString('id-ID')} order</span>
         <span className="badge bg-muted text-muted-foreground">{kalender > 0 ? kalender : 0} hari</span>
         <span className="ml-auto flex flex-wrap items-center gap-2">
           <button className="btn2 !px-3" disabled={!rows.length} title="Unduh baris yang sedang tampil (mengikuti DS, periode, pencarian, dan filter status)"
-            onClick={() => unduhCsv(`laporan-order-harian-${slug(ds.nama)}-${dari}_${sampai}.csv`, ['Tanggal', 'DS', 'Rider', 'Kode MTR', 'Shift', 'Shift jadwal', 'Status', 'Jumlah order', 'Catatan', 'Jam input (WIB)'],
-              rows.map(({ r, tanggal, shift, l }) => [tanggal, ds.nama, r.nama, r.kode_mtr ?? '', SHIFT[shift] ?? shift, jadwal.get(`${tanggal}|${r.id}`) ? SHIFT[jadwal.get(`${tanggal}|${r.id}`)!] : 'tidak terjadwal', l ? 'Sudah lapor' : 'Belum lapor', l ? l.jumlah_order : '', l?.catatan ?? '', l ? `${l.diubah.slice(0, 10)} ${jam(l.diubah)}` : '']))}><Download size={14} />Unduh CSV</button>
+            onClick={() => unduhCsv(`laporan-order-harian-${slug(banyakDs ? `${dsl.length} ds` : dsl[0].nama)}-${dari}_${sampai}.csv`, ['Tanggal', 'DS', 'Rider', 'Kode MTR', 'Shift', 'Shift jadwal', 'Status', 'Jumlah order', 'Catatan', 'Jam input (WIB)'],
+              rows.map(({ r, tanggal, shift, l }) => [tanggal, namaDs.get(r.ds_id) ?? '', r.nama, r.kode_mtr ?? '', SHIFT[shift] ?? shift, jadwal.get(`${tanggal}|${r.id}`) ? SHIFT[jadwal.get(`${tanggal}|${r.id}`)!] : 'tidak terjadwal', l ? 'Sudah lapor' : 'Belum lapor', l ? l.jumlah_order : '', l?.catatan ?? '', l ? `${l.diubah.slice(0, 10)} ${jam(l.diubah)}` : '']))}><Download size={14} />Unduh CSV</button>
           {(['semua', 'belum', 'sudah'] as const).map((s) => (
             <button key={s} className={`tab !px-3 ${saring === s ? 'tab-on' : 'border border-border'}`} onClick={() => setSaring(s)}>{s === 'semua' ? 'Semua' : s === 'belum' ? 'Belum lapor' : 'Sudah lapor'}</button>
           ))}
@@ -322,7 +331,7 @@ function LaporanOrderDs({ ds, awal }: { ds: Ds; awal?: AwalHarian }) {
       ) : (
         <div className="card !p-0 overflow-x-auto">
           <table className="tbl">
-            <thead><tr><th>Tanggal</th><th>Rider</th><th>Shift</th><th>Status</th><th>Order</th><th>Screenshot</th><th>Catatan</th><th>Diinput</th></tr></thead>
+            <thead><tr><th>Tanggal</th><th>Rider</th>{banyakDs && <th>DS</th>}<th>Shift</th><th>Status</th><th>Order</th><th>Screenshot</th><th>Catatan</th><th>Diinput</th></tr></thead>
             <tbody>
               {pg.rows.map(({ key, r, tanggal, shift, l }) => {
                 const jadwalShift = jadwal.get(`${tanggal}|${r.id}`)
@@ -330,6 +339,7 @@ function LaporanOrderDs({ ds, awal }: { ds: Ds; awal?: AwalHarian }) {
                   <tr key={key}>
                     <td className="whitespace-nowrap">{hari(tanggal)}</td>
                     <td><b>{r.nama}</b> <span className="text-xs text-muted-foreground">{r.kode_mtr}</span></td>
+                    {banyakDs && <td className="text-xs">{namaDs.get(r.ds_id)}</td>}
                     <td>
                       {SHIFT[shift] ?? shift}
                       {l && (jadwalShift ? jadwalShift !== l.shift && <div className="text-xs text-muted-foreground">jadwal {SHIFT[jadwalShift]}</div> : <div className="text-xs text-muted-foreground">tidak terjadwal</div>)}
@@ -342,7 +352,7 @@ function LaporanOrderDs({ ds, awal }: { ds: Ds; awal?: AwalHarian }) {
                   </tr>
                 )
               })}
-              {!rows.length && <tr><td colSpan={8}><Kosong teks="Tidak ada rider yang cocok" /></td></tr>}
+              {!rows.length && <tr><td colSpan={banyakDs ? 9 : 8}><Kosong teks="Tidak ada rider yang cocok" /></td></tr>}
             </tbody>
           </table>
         </div>
