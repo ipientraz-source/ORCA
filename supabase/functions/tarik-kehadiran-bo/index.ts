@@ -109,19 +109,28 @@ Deno.serve(async (req) => {
   }
   if (!boleh) return json({ error: 'Unauthorized' }, 401)
 
+  const b = await req.json().catch(() => ({})) as { dari?: string; sampai?: string; peta?: Record<string, string>; otomatis?: boolean }
+
+  // Catatan terakhir (pengaturan_kehadiran) dan riwayat per tarikan (sinkron_riwayat, migrasi 0100; halaman System Health).
+  // Riwayat tidak boleh menggagalkan sinkron: galatnya (mis. migrasi 0100 belum dijalankan) diabaikan.
+  const catat = async (status: 'berhasil' | 'gagal', pesan: string, baris: number | null = null) => {
+    await admin.from('pengaturan_kehadiran').update({ sinkron_terakhir: new Date().toISOString(), sinkron_status: status, sinkron_pesan: pesan.slice(0, 300) }).eq('id', 1)
+    await admin.from('sinkron_riwayat').insert({ sumber: b.otomatis ? 'cron' : 'manual', status, baris, pesan: pesan.slice(0, 300) })
+  }
+
   const token = (Deno.env.get('BO_API_TOKEN') ?? '').replace(/^\s*Bearer\s+/i, '').trim()
-  if (!token) return json({ error: 'Secret BO_API_TOKEN belum diisi di Supabase' })
+  if (!token) {
+    const pesan = 'Secret BO_API_TOKEN belum diisi di Supabase'
+    await catat('gagal', pesan)
+    return json({ error: pesan })
+  }
   const provider = (Deno.env.get('BO_PROVIDER_ID') ?? '446').trim()
 
-  const b = await req.json().catch(() => ({})) as { dari?: string; sampai?: string; peta?: Record<string, string>; otomatis?: boolean }
   const dari = b.dari ?? hariWib(-3)
   const sampai = b.sampai ?? hariWib()
   const tgl = /^\d{4}-\d{2}-\d{2}$/
   if (!tgl.test(dari) || !tgl.test(sampai) || dari > sampai) return json({ error: 'Rentang tanggal tidak valid' })
   if ((Date.parse(sampai) - Date.parse(dari)) / 864e5 + 1 > MAKS_HARI) return json({ error: `Rentang maksimal ${MAKS_HARI} hari` })
-
-  const catat = (status: 'berhasil' | 'gagal', pesan: string) =>
-    admin.from('pengaturan_kehadiran').update({ sinkron_terakhir: new Date().toISOString(), sinkron_status: status, sinkron_pesan: pesan.slice(0, 300) }).eq('id', 1)
 
   try {
     // 1. Tarik semua halaman. Halaman pertama memberi jumlah halaman; sisanya ditarik bersamaan oleh beberapa pekerja.
@@ -181,7 +190,7 @@ Deno.serve(async (req) => {
       pangkas = error ? { dihapus: 0, dilewati: `galat: ${error.message}`.slice(0, 120) } : (data as typeof pangkas)
     }
     const ringkas = `${dari} s/d ${sampai}: ${baris.length} baris dari BO, ${total.baris_baru} baru, ${total.baris_diperbarui} diperbarui, ${Math.max(0, baris.length - total.baris_baru - total.baris_diperbarui)} tanpa perubahan, ${total.rider_baru} rider baru${zonaTakDikenal ? `, ${zonaTakDikenal} zona waktu tidak dikenal (dianggap WIB)` : ''}${pangkas.dihapus ? `, ${pangkas.dihapus} baris lama ditimpa` : ''}${pangkas.dilewati && pangkas.dilewati !== 'kosong' ? `, penimpaan dilewati (${pangkas.dilewati})` : ''}`
-    await catat('berhasil', ringkas)
+    await catat('berhasil', ringkas, baris.length)
     return json({ rentang: { dari, sampai }, ditarik: baris.length, dilewati, hub: hubs.length, zona_tak_dikenal: zonaTakDikenal, ...total, ditimpa: pangkas.dihapus, penimpaan_dilewati: pangkas.dilewati ?? null })
   } catch (e) {
     const pesan = (e as Error).message || 'Sinkron gagal'
