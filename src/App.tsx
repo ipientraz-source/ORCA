@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { BellRing, Bike, Building2, Eye, EyeOff, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardList, FileUp, History, LayoutDashboard, ListChecks, LogOut, Receipt, Send, ShieldCheck, UserCheck, TrendingUp, UserCog, UserPlus, Users, type LucideIcon } from 'lucide-react'
+import { BellRing, Bike, Building2, Eye, EyeOff, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardList, FileUp, HeartPulse, History, LayoutDashboard, ListChecks, LogOut, Receipt, Send, ShieldCheck, UserCheck, TrendingUp, UserCog, UserPlus, Users, type LucideIcon } from 'lucide-react'
 import { sb, store, useRows, toast, Err, Logo, TemaSwitch, TemaToggle, sinkronGayaGlass, type Ds, type Me, dsAktif } from './lib'
 import { IkonMenu } from './ikon-gaya'
 import { RiderApp, JadwalSaya, SayaRider } from './rider'
@@ -23,6 +23,7 @@ import { DashboardKlien, DetailOrder } from './dashboard-klien-ui'
 import { AttendanceKlien } from './attendance-klien-ui'
 import { LencanaPengajuan } from './pengajuan'
 import { HudOrbit } from './hud-orbit'
+import { KesehatanSistem } from './kesehatan-ui'
 
 type P = { me: Me; ds: Ds | null; dsList: Ds[] } // ds = DS Captain; dsList = semua DS yang dipegang Arcon
 type Tab = { nama: string; desc: string; Icon: LucideIcon; View: (p: P) => ReactElement }
@@ -42,6 +43,7 @@ const SUPER: Tab[] = [
   { nama: 'Data Import', desc: 'Tambah data lewat CSV atau input manual, dan data performance klien (tab Klien).', Icon: FileUp, View: () => <ImporData /> },
   { nama: 'Access Control', desc: 'Pengguna per peran. Status Arcon dan Captain hanya diubah Super-admin.', Icon: UserCog, View: () => <Pengguna /> },
   { nama: 'Activity Log', desc: 'Semua aktivitas sistem beserta waktu dan pelakunya', Icon: History, View: () => <Riwayat /> },
+  { nama: 'System Health', desc: 'Tarikan BO, DS tanpa clock-in, dan pesan WhatsApp: apakah semuanya berjalan normal', Icon: HeartPulse, View: () => <KesehatanSistem /> },
 ]
 // Akun klien: HANYA menu ini. Menu lain tidak dirender dan tidak ada jalan masuknya; pembatasan datanya ada di database.
 const KLIEN: Tab[] = [
