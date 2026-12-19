@@ -160,3 +160,24 @@ test('akses: Arcon hanya DS yang dipegang, Captain dan lainnya kosong, anon dan 
   await assert.rejects(q(`select * from budget_perubahan_dasar(${hari(14)}, ${hari(0)}, null)`), /permission denied/)
   await db.exec('reset role')
 })
+
+test('Attendance (aktual_bo_semua, 0102) memakai budget pada tanggalnya, bukan budget terakhir', async () => {
+  const R = id(201)
+  await q(`insert into riders (id, kode_mtr, nama, ds_id, peran, status) values ($1, 'MTR201', 'Rider Uji', $2, 'rider', 'aktif')`, [R, DSA])
+  await q(`insert into jadwal (tanggal, rider_id, shift, ds_id) select today_wib() - n, $1, 'pagi', $2 from unnest(array[14, 12, 5, 3]) n`, [R, DSA])
+  try {
+    // DS A sekarang 8/0/4; riwayatnya (lihat atas): sampai 13 hari lalu 4/0/2, 12 sampai 4 hari lalu 6/0/3, 3 hari lalu dan seterusnya 8/0/4
+    const rows = await q(`select (tanggal - today_wib())::int as sel, b_pagi, b_tengah, b_siang, kebutuhan from aktual_bo_semua(today_wib() - 14, today_wib() - 1, $1::uuid[]) order by tanggal`, [[DSA]])
+    assert.deepEqual(rows.map((r) => [r.sel, r.b_pagi, r.b_tengah, r.b_siang, r.kebutuhan]), [
+      [-14, 4, 0, 2, 6], [-12, 6, 0, 3, 9], [-5, 6, 0, 3, 9], [-3, 8, 0, 4, 12],
+    ])
+    // kuota khusus hari itu tetap menang atas pemulihan riwayat
+    await q(`insert into kuota_harian (ds_id, tanggal, kuota_pagi, kuota_siang, kuota_tengah) values ($1, today_wib() - 5, 11, 7, 0)`, [DSA])
+    const k5 = await q(`select b_pagi, b_siang from aktual_bo_semua(today_wib() - 5, today_wib() - 5, $1::uuid[])`, [[DSA]])
+    assert.deepEqual(k5, [{ b_pagi: 11, b_siang: 7 }])
+  } finally {
+    await q(`delete from kuota_harian where ds_id = $1`, [DSA])
+    await q(`delete from jadwal where rider_id = $1`, [R])
+    await q(`delete from riders where id = $1`, [R])
+  }
+})
