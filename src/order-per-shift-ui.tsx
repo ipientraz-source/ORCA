@@ -13,9 +13,9 @@ type RiderHari = { key: string; tanggal: string; ds_id: string; ds_nama: string;
 
 const MAKS_HARI = 92 // batas order_per_shift_rider
 const PRESET = [
-  { k: '7', label: '7 hari', dari: () => addDays(today(), -6) },
-  { k: '14', label: '14 hari', dari: () => addDays(today(), -13) },
-  { k: '30', label: '30 hari', dari: () => addDays(today(), -29) },
+  { k: '7', label: '7 hari terakhir', dari: () => addDays(today(), -6) },
+  { k: '14', label: '14 hari terakhir', dari: () => addDays(today(), -13) },
+  { k: '30', label: '30 hari terakhir', dari: () => addDays(today(), -29) },
   { k: 'bulan', label: 'Bulan ini', dari: () => today().slice(0, 8) + '01' },
 ] as const
 
@@ -69,15 +69,18 @@ export function OrderPerShift({ klien }: { klien: Klien }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
         <div><span className="mb-1 block text-xs text-muted-foreground">Periode</span>
-          <div className="flex flex-wrap items-center gap-2">
-            {PRESET.map((p) => (
-              <button key={p.k} className={`tab !px-3 ${preset === p.k ? 'tab-on' : 'border border-border bg-card'}`} onClick={() => { setPreset(p.k); setD1(p.dari()); setD2(hariIni) }}>{p.label}</button>
-            ))}
-            <InputTanggal className="inp" value={d1} max={d2} onChange={(e) => { if (e.target.value) { setPreset('bebas'); setD1(e.target.value) } }} />
-            <span>–</span>
-            <InputTanggal className="inp" value={d2} min={d1} max={hariIni} onChange={(e) => { if (e.target.value) { setPreset('bebas'); setD2(e.target.value) } }} />
-          </div>
+          <Select className="w-48" value={preset} onChange={(k) => { setPreset(k); const p = PRESET.find((x) => x.k === k); if (p) { setD1(p.dari()); setD2(hariIni) } }}
+            opsi={[...PRESET.map((p) => ({ value: p.k, label: p.label })), { value: 'bebas', label: 'Pilih tanggal sendiri' }]} />
         </div>
+        {preset === 'bebas' && (
+          <div><span className="mb-1 block text-xs text-muted-foreground">Tanggal</span>
+            <div className="flex items-center gap-2">
+              <InputTanggal className="inp" value={d1} max={d2} onChange={(e) => { if (e.target.value) setD1(e.target.value) }} />
+              <span>–</span>
+              <InputTanggal className="inp" value={d2} min={d1} max={hariIni} onChange={(e) => { if (e.target.value) setD2(e.target.value) }} />
+            </div>
+          </div>
+        )}
         <div><span className="mb-1 block text-xs text-muted-foreground">Toko / DS</span>
           <Select className="w-72 max-w-full" multi cari value={fDs} onChange={setFDs} placeholder="Semua toko klien" opsi={ds.rows.map((d) => ({ value: d.id, label: d.nama }))} />
         </div>
