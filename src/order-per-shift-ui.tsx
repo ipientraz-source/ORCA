@@ -4,29 +4,36 @@
 import { useMemo, useState } from 'react'
 import { Download } from 'lucide-react'
 import { sb, useRows, Err, Kosong, Field, Select, usePage, Pagination, toCsv, download, today, addDays, tanggal } from './lib'
+import { InputTanggal } from './tanggal'
 import { ambilSemua } from './laporan-order'
 
 type Klien = { id: string; nama: string }
 type Baris = { tanggal: string; ds_id: string; ds_nama: string; kode_mtr: string; rider_nama: string | null; shift: string | null; selesai: number; selesai_hari: number; jml_shift: number; dasar: 'persis' | 'estimasi' | 'tanpa_shift' }
 type RiderHari = { key: string; tanggal: string; ds_id: string; ds_nama: string; kode_mtr: string; nama: string | null; pagi: number | null; tengah: number | null; siang: number | null; total: number; dasar: Baris['dasar'] }
 
-const PERIODE = [
-  { value: '7', label: '7 hari terakhir' },
-  { value: '14', label: '14 hari terakhir' },
-  { value: '30', label: '30 hari terakhir' },
-]
+const MAKS_HARI = 92 // batas order_per_shift_rider
+const PRESET = [
+  { k: '7', label: '7 hari', dari: () => addDays(today(), -6) },
+  { k: '14', label: '14 hari', dari: () => addDays(today(), -13) },
+  { k: '30', label: '30 hari', dari: () => addDays(today(), -29) },
+  { k: 'bulan', label: 'Bulan ini', dari: () => today().slice(0, 8) + '01' },
+] as const
 
 export function OrderPerShift({ klien }: { klien: Klien }) {
   const hariIni = today()
-  const [per, setPer] = useState('14')
-  const [fDs, setFDs] = useState('')
+  const [preset, setPreset] = useState<string>('14')
+  const [d1, setD1] = useState(addDays(hariIni, -13))
+  const [d2, setD2] = useState(hariIni)
+  const [fDs, setFDs] = useState<string[]>([]) // kosong = semua toko klien
   const [kata, setKata] = useState('')
-  const d1 = addDays(hariIni, 1 - Number(per))
+  const hariRentang = Math.round((Date.parse(d2) - Date.parse(d1)) / 86400000) + 1
+  const salah = d1 > d2 ? 'Tanggal awal harus sebelum tanggal akhir.' : hariRentang > MAKS_HARI ? `Rentang maksimal ${MAKS_HARI} hari.` : ''
+  const kosong = Promise.resolve({ data: [], error: null })
   const ds = useRows<{ id: string; nama: string }>(() => sb.from('ds').select('id,nama').eq('klien_id', klien.id).order('nama'), [klien.id])
   const data = useRows<Baris>(
-    () => ambilSemua<Baris>((a, b) => sb.rpc('order_per_shift_rider', { p_dari: d1, p_sampai: hariIni })
-      .order('tanggal', { ascending: false }).order('ds_nama').order('ds_id').order('kode_mtr').order('shift', { nullsFirst: true }).range(a, b)),
-    [d1, hariIni],
+    () => (salah ? kosong : ambilSemua<Baris>((a, b) => sb.rpc('order_per_shift_rider', { p_dari: d1, p_sampai: d2 })
+      .order('tanggal', { ascending: false }).order('ds_nama').order('ds_id').order('kode_mtr').order('shift', { nullsFirst: true }).range(a, b))),
+    [d1, d2, salah],
   )
 
   // satu baris per rider per hari (kolom pagi, middle, siang); hanya DS milik klien ini
@@ -46,14 +53,14 @@ export function OrderPerShift({ klien }: { klien: Klien }) {
   }, [data.rows, ds.rows])
 
   const q = kata.trim().toLowerCase()
-  const tampil = baris.filter((x) => (!fDs || x.ds_id === fDs) && (!q || `${x.nama ?? ''} ${x.kode_mtr}`.toLowerCase().includes(q)))
-  const pg = usePage(tampil, [d1, fDs, q, klien.id])
+  const tampil = baris.filter((x) => (!fDs.length || fDs.includes(x.ds_id)) && (!q || `${x.nama ?? ''} ${x.kode_mtr}`.toLowerCase().includes(q)))
+  const pg = usePage(tampil, [d1, d2, fDs, q, klien.id])
   const duaShift = tampil.filter((x) => x.dasar === 'estimasi').length
   const tanpaShift = tampil.filter((x) => x.dasar === 'tanpa_shift').length
   const adaMiddle = tampil.some((x) => x.tengah !== null)
   const sel = (n: number | null, est: boolean) => (n === null ? <span className="text-muted-foreground">–</span> : <span>{est ? '≈ ' : ''}{n}</span>)
 
-  const unduh = () => download(`order-per-shift_${klien.nama}_${d1}_${hariIni}.csv`, toCsv(tampil.map((x) => ({
+  const unduh = () => download(`order-per-shift_${klien.nama}_${d1}_${d2}.csv`, toCsv(tampil.map((x) => ({
     tanggal: x.tanggal, ds: x.ds_nama, rider: x.nama ?? '', kode_mitra: x.kode_mtr, pagi: x.pagi ?? '', middle: x.tengah ?? '', siang: x.siang ?? '',
     total_hari: x.total, keterangan: x.dasar === 'estimasi' ? 'estimasi (dua shift)' : x.dasar === 'tanpa_shift' ? 'tanpa shift BO' : 'persis',
   }))))
@@ -61,14 +68,23 @@ export function OrderPerShift({ klien }: { klien: Klien }) {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
-        <div><span className="mb-1 block text-xs text-muted-foreground">Periode</span><Select className="w-48" value={per} onChange={setPer} opsi={PERIODE} /></div>
+        <div><span className="mb-1 block text-xs text-muted-foreground">Periode</span>
+          <div className="flex flex-wrap items-center gap-2">
+            {PRESET.map((p) => (
+              <button key={p.k} className={`tab !px-3 ${preset === p.k ? 'tab-on' : 'border border-border bg-card'}`} onClick={() => { setPreset(p.k); setD1(p.dari()); setD2(hariIni) }}>{p.label}</button>
+            ))}
+            <InputTanggal className="inp" value={d1} max={d2} onChange={(e) => { if (e.target.value) { setPreset('bebas'); setD1(e.target.value) } }} />
+            <span>–</span>
+            <InputTanggal className="inp" value={d2} min={d1} max={hariIni} onChange={(e) => { if (e.target.value) { setPreset('bebas'); setD2(e.target.value) } }} />
+          </div>
+        </div>
         <div><span className="mb-1 block text-xs text-muted-foreground">Toko / DS</span>
-          <Select className="w-72 max-w-full" value={fDs} onChange={setFDs} opsi={[{ value: '', label: 'Semua toko klien' }, ...ds.rows.map((d) => ({ value: d.id, label: d.nama }))]} />
+          <Select className="w-72 max-w-full" multi cari value={fDs} onChange={setFDs} placeholder="Semua toko klien" opsi={ds.rows.map((d) => ({ value: d.id, label: d.nama }))} />
         </div>
         <div><span className="mb-1 block text-xs text-muted-foreground">Cari rider</span><input className="inp !w-56" placeholder="Nama atau kode mitra" value={kata} onChange={(e) => setKata(e.target.value)} /></div>
         <button className="btn2 ml-auto inline-flex items-center gap-2" onClick={unduh} disabled={!tampil.length}><Download size={14} />Unduh CSV</button>
       </div>
-      <Err msg={data.err || ds.err} />
+      <Err msg={salah || data.err || ds.err} />
       <div className="card text-xs text-muted-foreground">
         Data order dari klien hanya berisi total per rider per hari, jadi pembagian ke shift memakai clock-in BO. Rider satu shift: angkanya persis. Rider dua shift: <b>estimasi</b> (tanda ≈),
         total hari dibagi menurut rata-rata order rider satu shift di toko dan hari yang sama, atau sama rata bila tidak ada pembanding. Rider yang bekerja kurang dari 3 jam tidak dihitung masuk,
