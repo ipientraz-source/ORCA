@@ -2,7 +2,7 @@
 // Super-admin kelola semua; Arcon kelola penuh di DS yang dipegang; Captain melihat motor DS-nya dan melaporkan kerusakan.
 import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Bike, ClipboardList, Wrench, Warehouse, X } from 'lucide-react'
-import { sb, today, useRows, ok, toast, konfirmasi, Err, Field, Select, Stat, Kosong, usePage, Pagination, type Ds, type Me, type Rider, dsAktif } from './lib'
+import { sb, today, download, toCsv, useRows, ok, toast, konfirmasi, Err, Field, Select, Stat, Kosong, usePage, Pagination, type Ds, type Me, type Rider, dsAktif } from './lib'
 import { angka, BadgeStatus, rupiah, ServisBerikutnya, tgl, type ItemServis, type Motor, type MotorDihapus, type Permintaan, type Pindah, type RingkasanPermintaan, type Rusak, type Servis } from './armada-lib'
 import { BagianDiminta, FormPengajuan } from './armada-diminta'
 import { ImporMotor } from './armada-impor'
@@ -131,12 +131,14 @@ function BagianMotor({ motors, me, kelola, dsBoleh, dsNama, riders, pilih, setPi
         <input className="inp w-64 max-w-full" placeholder="Cari kode, plat, model, atau DS" value={q} onChange={(e) => setQ(e.target.value)} />
         <Select className="w-44" value={fst} onChange={setFst} opsi={STATUS} />
         <span className="text-sm text-muted-foreground">{tampil.length} motor</span>
-        {kelola && (
-          <span className="ml-auto flex gap-2">
-            <button className="btn2" onClick={() => setImpor(true)}>Impor CSV</button>
-            <button className="btn" onClick={() => setTambah(true)}>Tambah motor</button>
-          </span>
-        )}
+        <span className="ml-auto flex gap-2">
+          <button className="btn2" disabled={!tampil.length} onClick={() => download(`data-molis-${today()}.csv`, toCsv(tampil.map((m) => ({
+            kode_motor: m.kode_motor, ds: dsNama(m.ds_id) === '–' ? '' : dsNama(m.ds_id), plat_nomor: m.plat_nomor, no_rangka: m.no_rangka, no_mesin: m.no_mesin, merek: m.merek, model: m.model, tahun: m.tahun, warna: m.warna,
+            status: m.status, status_unit: m.status_unit, pemegang: m.dipegang_oleh ? riderNama(m.dipegang_oleh) : '', tanggal_beli: m.tanggal_beli, servis_terakhir: m.servis_terakhir, servis_berikutnya: m.servis_berikutnya, catatan: m.catatan,
+          }))))}>Unduh CSV</button>
+          {kelola && <button className="btn2" onClick={() => setImpor(true)}>Impor CSV</button>}
+          {kelola && <button className="btn" onClick={() => setTambah(true)}>Tambah motor</button>}
+        </span>
       </div>
 
       {kelola && idDipilih.length > 0 && (
